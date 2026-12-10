@@ -313,3 +313,11 @@ DESIGN_SYSTEM.md describes the tokens and component usage. TEST_REPORT.md
 contains the acceptance matrix, browser evidence and CI links. Backend
 source and historical data fixtures have no diff from Phase 4. Phase 6
 awaits explicit senior architect approval.
+
+## Phase 6 implementation checkpoint
+
+Phase 5 was accepted at handover `e2f81a3`. Phase 6 work is on
+`phase6-frontend-foundation`. The landing page, interactive accounts,
+persistent onboarding, protected workspace, and bounded navigation are
+implemented. The new migration is `f61a0f1d0001`. Final hosted
+verification and production screenshots are in progress.

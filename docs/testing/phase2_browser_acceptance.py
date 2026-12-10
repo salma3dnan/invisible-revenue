@@ -40,7 +40,7 @@ with sync_playwright() as playwright:
         assert page.locator("h1").count() == 1, f"{label}: H1 count"
         assert page.locator('a[aria-label="Invisible Revenue home"]').count() == 1
         assert "Find what the ledger" in page.locator("h1").inner_text()
-        assert "no financial findings" in page.get_by_role("status").inner_text().lower()
+        assert "component demo uses synthetic records" in page.get_by_role("status").inner_text().lower()
 
         layout = page.evaluate("""() => ({
           documentWidth: document.documentElement.scrollWidth,

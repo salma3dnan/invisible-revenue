@@ -1,12 +1,39 @@
 """Invisible Revenue application entry point: foundation endpoints only."""
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.db import get_engine
+from app.identity import origin_allowed, router as identity_router
 
 app = FastAPI(title="Invisible Revenue", version="0.1.0")
+
+
+app.include_router(identity_router)
+
+
+@app.middleware("http")
+async def private_identity_responses(request: Request, call_next):
+    private = request.url.path.startswith("/identity/")
+    if private and request.method not in {"GET", "HEAD", "OPTIONS"}:
+        try:
+            origin_allowed(request)
+        except HTTPException as error:
+            return JSONResponse(status_code=error.status_code, content={"detail": error.detail},
+                                headers={"Cache-Control": "private, no-store"})
+    response = await call_next(request)
+    if private:
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@app.exception_handler(RequestValidationError)
+async def safe_validation_error(request: Request, error: RequestValidationError):
+    # FastAPI's default validation response can echo submitted credentials.
+    return JSONResponse(status_code=422, content={"detail": "Check the submitted fields and try again."})
 
 
 @app.get("/health", tags=["health"])

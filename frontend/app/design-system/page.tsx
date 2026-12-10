@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Showcase from './showcase';
-import './showcase.css';
 
 export const metadata: Metadata = {
   title: 'Design system | Invisible Revenue',

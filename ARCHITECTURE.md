@@ -411,3 +411,23 @@ tenant. Composite foreign keys prevent cross-tenant links. The latest
 observation reflects the latest run's result, and absence from a new
 snapshot does not close or dismiss a previous investigation. Financial
 HTTP access remains disabled.
+
+## Phase 6 interactive identity boundary
+
+FastAPI owns web accounts, revocable sessions and explicit organization
+memberships. Passwords use individually salted scrypt. Random session
+tokens are stored only as SHA-256 digests with an eight-hour absolute
+expiration. Logout deletes the session. Hosted HTTPS uses a Secure,
+HttpOnly, SameSite=Strict, host-only cookie. Loopback HTTP is a
+development exception. Set APP_ORIGIN to the exact public HTTPS origin
+before serving the application outside loopback.
+
+The Next.js server verifies sessions against FastAPI without caching.
+The browser can reach only the named identity endpoints and existing
+health proxies. Identity mutations require JSON and the exact configured
+Origin before request validation. Organization operations derive the
+account from its session and verify membership in the database. New
+organization creation and its owner membership commit together, with
+concurrent setup serialized by an account lock. Web accounts and sessions
+are separate from offline import credentials. Full financial workflows
+remain in Phase 7.

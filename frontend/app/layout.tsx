@@ -6,6 +6,8 @@ import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import './globals.css';
+import './archive-components.css';
+import './foundation.css';
 
 export const metadata: Metadata = {
   title: 'Invisible Revenue | Financial Intelligence Archive',

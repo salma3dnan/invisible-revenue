@@ -472,3 +472,12 @@ Tested implementation `e6ff788c18bb972d497e002f2d59a8f0fb5dabf0` on
 The showcase is a component reference. Application integration, screen
 reader testing and a comprehensive WCAG conformance audit are outside
 the completed checks.
+
+## Phase 6 implementation checkpoint
+
+The targeted identity and migration suite passed nine cases on SQLite
+and PostgreSQL. It covers anonymous denial, invalid credentials, HTTPS
+cookie flags, expiration, logout replay, cross-tenant access, rejection
+of injected roles, origin enforcement and concurrent onboarding. The
+local Next.js production build and TypeScript passed. Hosted regression
+and browser verification are in progress.
