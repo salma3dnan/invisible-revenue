@@ -108,3 +108,6 @@ pre-release archive into a fresh, isolated PostgreSQL instance as the
 matching application owner and verify schema and financial records
 before switching traffic. Keep the failed instance and archive for
 review. The single-host cutover uses a maintenance window.
+
+For the RM 0 hosting decision, verified provider limits and access
+steps, see [Phase 10 zero-cost hosting](FREE_HOSTING.md).

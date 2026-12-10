@@ -522,3 +522,14 @@ provision an authorized Linux host and public DNS with the credentials
 described in [the deployment runbook](deploy/README.md), then dispatch
 the release and verify the actual hosted URL. The deployment and
 external acceptance remain open. No Phase 11 work has started.
+
+## Zero-cost hosting continuation
+
+The architect accepted deployment preparation at `9b9c3a6`. One OCI
+Always Free ARM VM with free Duck DNS and Caddy remains the selected
+candidate. See [zero-cost hosting](deploy/FREE_HOSTING.md) for current
+limits, fallback evaluation and the exact access handoff. No OCI
+identity or deployment secrets were available. The next action is
+to obtain authorized tenancy access and confirm A1 capacity and the
+zero-cost estimate in its home region, then provision and verify the
+external synthetic demo. Phase 11 remains outside scope.

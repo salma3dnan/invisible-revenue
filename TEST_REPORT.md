@@ -899,3 +899,14 @@ also passed on the earlier gated-stack checkpoint. The final handoff
 adds the separately tested host release wrapper checks and evidence.
 The application, production Compose stack and CI definition are the
 same as on the final hosted test revision.
+
+## Zero-cost hosting verification — 2026-12-10
+
+Read current provider documentation and verified ARM64 registry
+manifests for all four production base or service image tags with
+`docker buildx imagetools inspect`. The frontend lockfile has ARM64
+musl packages for SWC and Sharp. The Compose and financial sources
+were kept at the accepted baseline. The Cloud environment status
+reported no outbound identities or deployment secret bindings.
+Native ARM, DNS, public TLS, recurring billing and hosted acceptance
+checks are pending an authorized account and VM.
