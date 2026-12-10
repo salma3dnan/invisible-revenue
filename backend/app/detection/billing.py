@@ -26,7 +26,6 @@ class Billing:
         lines = [
             row for row in snapshot.rows("invoice_lines", *ISSUED)
             if row["invoice_ref"] in invoices
-            and row["recorded_on"] >= invoices[row["invoice_ref"]]["recorded_on"]
             and row["schedule_ref"] in schedules
             and schedules[row["schedule_ref"]]["contract_ref"] == invoices[row["invoice_ref"]]["contract_ref"]
         ]
@@ -64,7 +63,8 @@ def _discounts(snapshot, billing, policy):
         permitted = min(total, allowance + authorization)
         lines = billing.invoice_lines.get(invoice_ref, [])
         weights = {ref: amount(items) for ref, items in grouped(lines, "schedule_ref").items()}
-        for schedule_ref, portion in split_cents(total, weights).items():
+        attribution = split_cents(total, weights)
+        for schedule_ref, portion in attribution.items():
             reductions[schedule_ref] += portion
             schedule_evidence[schedule_ref].extend([*rows, *approvals[key]])
         if total - permitted >= policy.minimum_variance:
@@ -73,7 +73,7 @@ def _discounts(snapshot, billing, policy):
                 "Applied discounts exceed the policy allowance and unused approved exception amount.",
                 {"invoice_net": invoice["amount"], "applied_discounts": total,
                  "policy_basis_points": policy.discount_limit_bps, "policy_allowance": allowance,
-                 "approval_consumed": authorization, "schedule_attribution": split_cents(total, weights)},
+                 "approval_consumed": authorization, "schedule_attribution": attribution},
                 (*rows, *approvals[key], *lines), (policy.as_of - invoice["recorded_on"]).days,
             ))
     return findings, reductions, schedule_evidence
@@ -89,6 +89,13 @@ def detect_billing(snapshot, billing, policy):
     terms = grouped(snapshot.rows("billing_terms", "agreed", "approved", "active"), "schedule_ref")
     amendments = grouped(snapshot.rows("contract_amendments", "approved"), "contract_ref")
     milestone_counts = Counter((row["contract_ref"], row["recorded_on"]) for row in billing.schedules.values())
+    credit_attribution = {}
+    for invoice_ref, credit_rows in billing.credits.items():
+        lines = billing.invoice_lines.get(invoice_ref, [])
+        weights = {key: amount(rows) for key, rows in grouped(lines, "schedule_ref").items()}
+        credit_attribution[invoice_ref] = split_cents(
+            min(amount(credit_rows), billing.invoices[invoice_ref]["amount"]), weights
+        )
 
     for schedule in billing.schedules.values():
         if schedule["status"] not in BILLABLE:
@@ -111,14 +118,16 @@ def detect_billing(snapshot, billing, policy):
         if schedule_deliveries and not eligible:
             continue
 
-        candidates = [
-            row for row in amendments[schedule["contract_ref"]]
-            if row.ref == ref or (row["recorded_on"] == schedule["recorded_on"]
-                                  and milestone_counts[(schedule["contract_ref"], schedule["recorded_on"])] == 1)
-        ]
-        amendment = max(candidates, key=lambda row: (row["recorded_on"], row.ref), default=None)
+        contract_amendments = amendments[schedule["contract_ref"]]
+        amendment = next((row for row in contract_amendments if row.ref == ref), None)
+        milestone = (schedule["contract_ref"], schedule["recorded_on"])
+        if amendment is None and milestone_counts[milestone] == 1:
+            dated_amendments = [row for row in contract_amendments if row["recorded_on"] == milestone[1]]
+            if len(dated_amendments) == 1:
+                amendment = dated_amendments[0]
         obligation = amendment["amount"] if amendment else schedule["amount"]
-        excluded = amount(row for row in schedule_deliveries if row not in eligible)
+        eligible_refs = {row.ref for row in eligible}
+        excluded = amount(row for row in schedule_deliveries if row.ref not in eligible_refs)
         due = max(obligation - excluded, ZERO)
         age = (policy.as_of - grace_end).days
         evidence = [*schedule_deliveries, *exception_rows, *lines]
@@ -138,14 +147,9 @@ def detect_billing(snapshot, billing, policy):
             continue
 
         invoices = [billing.invoices[key] for key in sorted({line["invoice_ref"] for line in lines})]
-        credits = []
-        approved_credit = ZERO
-        for invoice in invoices:
-            invoice_credits = billing.credits.get(invoice.ref, [])
-            credits.extend(invoice_credits)
-            weights = {key: amount(rows) for key, rows in grouped(
-                billing.invoice_lines[invoice.ref], "schedule_ref").items()}
-            approved_credit += split_cents(min(amount(invoice_credits), invoice["amount"]), weights)[ref]
+        credits = [credit for invoice in invoices for credit in billing.credits.get(invoice.ref, [])]
+        approved_credit = sum((credit_attribution.get(invoice.ref, {}).get(ref, ZERO)
+                               for invoice in invoices), ZERO)
         billed = amount(lines)
         discount = min(discount_reductions[ref], due)
         credit = min(approved_credit, billed)

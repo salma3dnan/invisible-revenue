@@ -390,3 +390,22 @@ parameters. Stable tenant-scoped finding identities link observations
 across snapshots without replacing previous evidence. Detection leaves
 the financial source rows intact. The independent evaluation reads the
 Phase 3 manifest only after the detection service has returned.
+
+### Offline execution and run retrieval
+
+From `backend`, set `DATABASE_URL`, apply the Alembic head migration
+`d41a0f1d0001`, then run `python -m app.detection ORGANIZATION_ID
+--as-of YYYY-MM-DD`. A prompt requests an existing offline tenant
+credential. The result includes a reproducible run ID and its evidence
+observations. Run `python -m app.detection ORGANIZATION_ID --run-id HASH`
+to retrieve saved evidence without recalculation.
+
+The authenticated service serializes runs with the corresponding tenant's
+imports. The run key is a SHA-256 digest of the dated source snapshot,
+rule version and normalized parameters. An identical request reuses the
+existing run. A changed run keeps earlier observations intact and
+reuses finding identities for the same rule and subject within a
+tenant. Composite foreign keys prevent cross-tenant links. The latest
+observation reflects the latest run's result, and absence from a new
+snapshot does not close or dismiss a previous investigation. Financial
+HTTP access remains disabled.

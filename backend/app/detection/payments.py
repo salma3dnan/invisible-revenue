@@ -10,7 +10,7 @@ RECONCILIATION = "payment_reconciliation_exception"
 def detect_payments(snapshot, billing, policy):
     payments = {row.ref: row for row in snapshot.rows("payments", "received", "posted", "cleared", "installment_received")}
     allocations = grouped(snapshot.rows("payment_allocations", "allocated", "posted", "applied"), "payment_ref")
-    refunds = grouped(snapshot.rows("refunds", "approved", "paid", "posted", "settled"), "payment_ref")
+    refunds = grouped(snapshot.rows("refunds", "paid", "posted", "settled"), "payment_ref")
     arrangements = grouped(snapshot.rows("payment_arrangements", "approved", "active"), "invoice_ref")
     posted = defaultdict(lambda: ZERO)
     application_evidence = defaultdict(list)

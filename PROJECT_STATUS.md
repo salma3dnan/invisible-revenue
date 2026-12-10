@@ -243,3 +243,12 @@ point is `python -m app.detection` from `backend`. Provide the
 organization ID and either `--as-of YYYY-MM-DD` or `--run-id HASH`, then
 supply the tenant credential at the prompt. The full test suite and
 independent manifest evaluation are in progress.
+
+## Phase 4 rule review and history checkpoint
+
+Checkpoint `a0399b763c4e05c58c97e1f3a366afd965fa96cd` contains the
+payment rules, offline run service and evidence migration. Rule version
+`1.0.1` adds precedence for explicitly matched amendments, supports
+invoice lines created before issuance, and recognizes only settled or
+posted refund activity as a cash reduction. The architecture and
+financial rules document thresholds, assumptions and review boundaries.

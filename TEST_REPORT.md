@@ -343,3 +343,17 @@ cent attribution. No dataset performance claim was made at this checkpoint.
   rejection of a direct cross-organization observation foreign key.
 - Hosted and local full fixture evaluation were in progress when this
   checkpoint was prepared.
+
+## Phase 4 rule review checkpoint
+
+Targeted tests covered detection history, the historical grace-period
+cutoff, protected demo reset, invoice lines dated before issuance, and
+single-use discounts. A separate refund edge case keeps approved but
+unpaid refunds out of the cash calculation. The published rule version
+will be used for the final independent fixture comparison.
+
+The targeted PostgreSQL and pure-rule rerun for the reviewed behavior
+passed 13 tests with the full-manifest case deselected in that command.
+The earlier full fixture run matched all 60 anomaly identities and
+amounts and left all 105 legitimate cases clear. Final hosted
+verification will rerun that comparison on version `1.0.1`.

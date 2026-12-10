@@ -141,3 +141,45 @@ def test_valid_credits_and_refunds_reduce_balances():
     )
     assert findings == []
     assert controls["outstanding_receivables"] == Decimal("0.00")
+
+
+def test_invoice_issued_after_line_creation_still_covers_obligation():
+    schedule = row("billing_schedules", "S", "milestone_due", "120.00", contract_ref="K")
+    delivery = row("service_deliveries", "D", "completed", "120.00", schedule_ref="S")
+    invoice = row("invoices", "I", "issued", "120.00", contract_ref="K", recorded_on=date(2025, 1, 3))
+    line = row("invoice_lines", "L", "issued", "120.00", invoice_ref="I", schedule_ref="S")
+    assert billing_results(schedule, delivery, invoice, line) == []
+
+
+def test_single_discount_approval_cannot_be_reused():
+    first = row("invoices", "I1", "issued", "90.00", contract_ref="K")
+    second = row("invoices", "I2", "issued", "90.00", contract_ref="K")
+    applied = [
+        row("invoice_discounts", f"D{index}", "applied", "10.00", invoice_ref=invoice.ref)
+        for index, invoice in enumerate((first, second))
+    ]
+    approval = row("discount_approvals", "D", "approved", "10.00", contract_ref="K")
+    [finding] = billing_results(second, first, *applied, approval)
+    assert finding.subject.ref == "I2"
+    assert finding.discrepancy == Decimal("10.00")
+
+
+def test_exact_amendment_takes_precedence_over_ambiguous_date_matches():
+    schedule = row("billing_schedules", "S", "milestone_due", "120.00", contract_ref="K")
+    exact = row("contract_amendments", "S", "approved", "80.00", contract_ref="K")
+    other = row("contract_amendments", "ZZ", "approved", "120.00", contract_ref="K")
+    invoice = row("invoices", "I", "issued", "80.00", contract_ref="K")
+    line = row("invoice_lines", "L", "issued", "80.00", invoice_ref="I", schedule_ref="S")
+    assert billing_results(schedule, exact, other, invoice, line) == []
+
+
+def test_approved_but_unpaid_refund_leaves_unallocated_cash():
+    findings, _ = payment_results(
+        *payment_sources(),
+        row("payments", "P", "received", "110.00", customer_ref="C"),
+        row("refunds", "R", "approved", "10.00", payment_ref="P"),
+        row("payment_allocations", "A", "allocated", "100.00", payment_ref="P", invoice_ref="I"),
+    )
+    assert [(finding.code, finding.discrepancy) for finding in findings] == [
+        ("D.UNALLOCATED", Decimal("10.00"))
+    ]

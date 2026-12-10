@@ -221,3 +221,39 @@ Document treatment of legitimate adjustments and exceptional cases.
 
 ---
 
+
+## Phase 4 implementation methodology
+
+The offline engine evaluates dated source records visible through the
+selected reporting date. It stores version `1.0.1` with the effective
+parameters and the source snapshot digest. MYR inputs and outputs use
+Decimal and NUMERIC. The default variance threshold is MYR 0.01.
+
+| Rule | Calculation and evidence treatment |
+| --- | --- |
+| A | A billable milestone with completed delivery and no valid invoice lines is eligible the day after its grace end. Value is bounded by both eligible completed delivery and the adjusted milestone amount. An explicit agreed grace date takes precedence over the configurable fallback grace applied to the schedule date. Cancelled and non-billable deliveries are excluded. |
+| B | The latest effective schedule amount is the obligation unless an approved exact-reference amendment or an unambiguous same-contract, same-date amendment supplies a replacement. Actual billing sums valid lines across invoices. Approved credits are allocated to schedules and reduce both the valid invoiced amount and expected settlement amount. The rule sets aside applied discount amounts for C. |
+| C | Reconstruct invoice gross as header net plus documented applied discounts. Floor the percentage allowance to cents. Apply remaining same-contract, same-invoice-date approval amounts once, in invoice-reference order. The uncovered applied discount is potential exposure. Documented discounts across schedules are split proportionally with largest-remainder cent allocation and stable tie breaking. |
+| D | Compare receipts, recognized refunds and recorded applications. Only paid, posted or settled refunds reduce the receipt balance. Apply valid funds in posting-date/reference order, with customer and date checks, and cap application at remaining receipt funds. Compare funded settlement against the invoice less authorized credit. Flag header/line variance, unallocated cash, possible duplicate receipts with matching invoice applications, invalid applications, overapplications, and partial or unpaid invoices after a configurable payment grace period. An approved arrangement keeps its covered amount visible as a receivable and excludes it from Phase 4 partial-payment findings. |
+
+A and B are mutually exclusive for a schedule in a run. B removes the
+documented discount component and C evaluates that component against
+authorization. Only A, B and C contribute to suspected revenue
+exposure. Rule D control variances may describe related events and
+remain review amounts. Outstanding receivables, arranged receivables
+and unallocated cash remain separate. Phase 4 records zero verified
+recovery because verified recovery has its own later workflow.
+
+Each observation records the calculation, inputs, source lineage,
+rule version, review action, and priority rationale. Priority considers
+amount, age, and classification. Possible duplicate receipts require
+bank-side corroboration. This version works with the Phase 3 MYR-specific
+input model, which has no bank transaction identifier, tax breakdown,
+or dated discount policy history. The offline caller supplies its
+organization-wide discount ceiling. The detector interprets approval
+records as contract-and-date pools because approval records have no
+invoice foreign key or authorization window. The invoice-to-schedule
+relationship supports grouped billing and partial invoices. It cannot
+identify one particular delivery from an invoice line in a milestone
+shared by multiple deliveries. Overdue installment scoring and
+recovery workflows are later phases.

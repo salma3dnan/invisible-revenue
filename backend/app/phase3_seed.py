@@ -9,10 +9,10 @@ from tempfile import TemporaryDirectory
 from sqlalchemy import delete, insert, select, text
 
 from app.db import get_engine
-from app.detection import schema as detection_schema
+from app.detection.schema import metadata
 from app.phase3_generate import generate
 from app.phase3_import import import_file
-from app.phase3_schema import demo_tenants, metadata
+from app.phase3_schema import demo_tenants
 
 DEMO_LOCK_NAMESPACE = 721352
 

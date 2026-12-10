@@ -16,6 +16,7 @@ from app.detection.service import read_detection_run, run_detection
 from app.phase3_access import issue_import_token
 from app.phase3_generate import generate
 from app.phase3_import import import_file
+from app.phase3_seed import create_demo, reset_demo
 from test_phase3_postgres import database
 
 
@@ -136,3 +137,35 @@ def test_run_idempotency_versioned_evidence_and_tenant_isolation(database, tmp_p
                 currency="MYR", expected_amount=1, actual_amount=0, discrepancy=1, suspected_exposure=0,
                 priority="low", evidence={},
             ))
+
+
+
+def test_historical_cutoff_and_demo_reset_remove_saved_detection(database, tmp_path):
+    from app.phase3_schema import metadata
+    from sqlalchemy import delete
+
+    engine, _ = database
+    demo = create_demo(engine, seed=2026, customers=2, contracts=3)
+    try:
+        load_fixture(engine, demo, tmp_path, customers=2, contracts=3)
+        token = issue_token(engine, demo)
+        early = run_detection(engine, demo, token, Policy(date(2025, 3, 22)))
+        assert not early["findings"]
+        late = run_detection(engine, demo, token, Policy(date(2025, 3, 23)))
+        assert [(finding["rule_code"], finding["subject_reference"]) for finding in late["findings"]] == [
+            ("A.UNBILLED", "K0000-03")
+        ]
+        assert late["source_sha256"] == early["source_sha256"]
+        assert late["run_id"] != early["run_id"]
+        reset_demo(engine, demo)
+        with engine.connect() as conn:
+            for table in (detection_runs, detection_findings, detection_observations):
+                assert not conn.scalar(select(func.count()).select_from(table).where(
+                    table.c.organization_id == demo
+                ))
+    finally:
+        reset_demo(engine, demo)
+        with engine.begin() as conn:
+            for table, owner_key in ((metadata.tables["demo_tenants"], "organization_id"),
+                                      (metadata.tables["organizations"], "id")):
+                conn.execute(delete(table).where(table.c[owner_key] == demo))
