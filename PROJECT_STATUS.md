@@ -125,3 +125,23 @@ Continue remaining Phase 3 work on `phase3-data-engineering`. Prioritize
 authenticated tenant grants, detailed financial record modeling, and
 complete import lineage and status querying. Financial routes remain
 disabled. Phase 4 remains subject to senior architect acceptance.
+
+## Phase 3 offline credential and lineage checkpoint
+
+Contract ownership checkpoint `13f7ad65ee7309f8b74b15133664dde8c3511369`
+passed the local PostgreSQL suite (20 tests) and GitHub Foundation run
+48481348244. Compose/browser run 48481348266 was still running during
+checkpoint preparation.
+
+Migration head `c31a0f1d0004` adds expiring, revocable tenant import
+credentials and batch-to-row lineage for newly imported customer and
+contract records. Tenant import and history calls require a valid
+credential for the requested organization. History uses bounded keyset
+pagination. Operator access and application database access remain
+privileged. No HTTP financial routes are exposed.
+
+Remaining work includes detailed normalized fields and timestamps
+for renewals, refunds, departments, users, roles and audit events,
+explicit due dates and exception records for grace periods and payment
+arrangements, validation that reports every rejected row, and enforcing
+complete cross-source consistency. Phase 3 remains open.

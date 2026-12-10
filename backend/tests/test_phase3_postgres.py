@@ -169,3 +169,59 @@ def test_contract_references_are_scoped_and_customer_owner_is_enforced(database)
                 organization_id=first, customer_id=foreign_customer,
                 reference="FORGED", amount=100, currency="MYR",
             ))
+
+
+def test_tenant_import_credentials_and_history(database):
+    from datetime import datetime, timedelta, timezone
+
+    from sqlalchemy import update
+
+    from app.phase3_access import issue_import_token
+    from app.phase3_import import import_tenant_file, list_tenant_imports
+
+    engine, (first, second) = database
+    token = issue_import_token(engine, first, expires_at=datetime.now(timezone.utc) + timedelta(hours=1))
+    data = b"reference,name\nC-AUTH,Authorized customer\n"
+
+    with pytest.raises(PermissionError):
+        import_tenant_file(engine, first, None, "customers", "source.csv", data)
+    with pytest.raises(PermissionError):
+        import_tenant_file(engine, second, token, "customers", "source.csv", data)
+    with pytest.raises(PermissionError):
+        list_tenant_imports(engine, second, token)
+    assert import_tenant_file(engine, first, token, "customers", "source.csv", data)["accepted"] == 1
+    assert import_tenant_file(
+        engine, first, token, "customers", "second.csv",
+        b"reference,name\nC-SECOND,Second customer\n",
+    )["accepted"] == 1
+    first_page = list_tenant_imports(engine, first, token, limit=1)
+    assert len(first_page["items"]) == 1
+    assert first_page["next_cursor"]
+    second_page = list_tenant_imports(engine, first, token, limit=1, after=first_page["next_cursor"])
+    assert len(second_page["items"]) == 1
+    assert second_page["items"][0]["reference"] != first_page["items"][0]["reference"]
+    assert second_page["next_cursor"] is None
+
+    lineage = metadata.tables["import_foundation_rows"]
+    with engine.connect() as conn:
+        records = conn.execute(select(lineage).where(lineage.c.organization_id == first)).all()
+        assert {record.batch_ref for record in records} == {
+            first_page["items"][0]["reference"], second_page["items"][0]["reference"],
+        }
+        assert {(record.source_row, record.customer_ref) for record in records} == {
+            (2, "C-AUTH"), (2, "C-SECOND"),
+        }
+    credentials = metadata.tables["import_credentials"]
+    with engine.begin() as conn:
+        conn.execute(update(credentials).where(credentials.c.organization_id == first).values(
+            expires_at=datetime.now(timezone.utc) - timedelta(hours=1),
+        ))
+    with pytest.raises(PermissionError):
+        list_tenant_imports(engine, first, token)
+    revoked = issue_import_token(engine, first, expires_at=datetime.now(timezone.utc) + timedelta(hours=1))
+    with engine.begin() as conn:
+        conn.execute(update(credentials).where(credentials.c.organization_id == first).values(
+            revoked_at=datetime.now(timezone.utc),
+        ))
+    with pytest.raises(PermissionError):
+        list_tenant_imports(engine, first, revoked)

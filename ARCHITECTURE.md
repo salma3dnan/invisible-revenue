@@ -291,3 +291,24 @@ The product remains a modular monolith in foundation stage. Existing migration `
 `app.config` rejects missing database configuration; `app.db` provides a lazy SQLAlchemy engine with pre-ping and a session generator for future authenticated endpoints. Compose declares PostgreSQL 16, waits for DB health, runs Alembic when starting the API and publishes only localhost API/frontend ports; Docker is development-only. GitHub Actions is configured for real PostgreSQL migration plus pytest, and Next.js build/TypeScript check. Workflow configuration does not establish successful execution.
 
 Frontend has typed Next.js App Router, metadata and editorial placeholder with original approved palette; no fabricated financial data. Financial engine, auth, organization isolation, full import schema, licensed photographs and browser verification remain deferred. Local env example contains disposable demonstration credentials and must not be reused in production.
+
+## Phase 3 offline import access and provenance
+
+The application still exposes only health and readiness over HTTP.
+Trusted offline operators can issue a random, expiring import
+credential for exactly one organization. PostgreSQL stores its SHA-256
+digest and revocation timestamp. The tenant-scoped import and history
+functions verify the credential and organization in the same
+transaction as the operation. Restricted callers must use those
+functions through a trusted application process. The direct importer
+and token issuance are privileged operator functions. The credential
+grants offline import and history access, without enabling end-user
+login or changing deployment permissions.
+
+Accepted financial rows retain a source file, row number and checksum.
+New customer and contract rows link to their accepted batch through
+`import_foundation_rows`. Existing source rows are preserved.
+Historical foundation imports lack sufficient persisted row detail
+to backfill exact lineage. The accepted batch and its financial
+writes are atomic. A rejected file uses a savepoint to roll back
+financial writes before persisting its sanitized failure evidence.

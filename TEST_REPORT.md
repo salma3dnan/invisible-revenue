@@ -213,3 +213,17 @@ for `387fb51` both completed successfully.
   passed and verified its backfilled organization.
 - The full rerun on `c31a0f1d0003` and its hosted CI were pending at
   checkpoint preparation.
+
+## Offline credential and lineage checkpoint
+
+- Contract ownership checkpoint `13f7ad6`: 20 backend tests passed
+  with PostgreSQL 16. Stored counts, SHA-256 digests and MYR controls
+  matched the preceding fixture verification. [Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48481348244)
+  passed. [Compose/browser checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48481348266)
+  were pending at checkpoint preparation.
+- Migration `c31a0f1d0004` applied successfully on PostgreSQL 16. The
+  targeted PostgreSQL and SQLite tests passed (2 tests). Anonymous,
+  wrong-tenant, expired and revoked credentials were rejected, and the
+  test verified tenant-scoped keyset pages and persisted row lineage.
+- Full PostgreSQL/backend rerun and hosted CI for this checkpoint were
+  pending when prepared for publication.

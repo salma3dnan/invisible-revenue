@@ -51,3 +51,28 @@ for name, links in SPECS.items():
         columns += [sa.Column(field+"_ref", sa.String(80), nullable=False),
                     sa.ForeignKeyConstraint(["organization_id", field+"_ref"], [target+".organization_id", target+".reference"])]
     sa.Table(name, metadata, *columns)
+
+# Credential material is issued separately by a trusted operator. The database
+# stores only the digest of a high-entropy credential and its explicit scope.
+import_credentials = sa.Table(
+    "import_credentials", metadata,
+    sa.Column("token_digest", sa.String(64), primary_key=True),
+    sa.Column("organization_id", sa.Integer, sa.ForeignKey("organizations.id"), nullable=False, index=True),
+    sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("revoked_at", sa.DateTime(timezone=True)),
+)
+
+import_foundation_rows = sa.Table(
+    "import_foundation_rows", metadata,
+    sa.Column("organization_id", sa.Integer, primary_key=True),
+    sa.Column("batch_ref", sa.String(80), primary_key=True),
+    sa.Column("source_row", sa.Integer, primary_key=True),
+    sa.Column("customer_ref", sa.String(80)),
+    sa.Column("contract_ref", sa.String(80)),
+    sa.CheckConstraint("source_row >= 2", name="ck_foundation_import_source_row"),
+    sa.CheckConstraint("(customer_ref IS NULL) <> (contract_ref IS NULL)",
+                       name="ck_foundation_import_one_record"),
+    sa.ForeignKeyConstraint(["organization_id", "batch_ref"], ["data_imports.organization_id", "data_imports.reference"]),
+    sa.ForeignKeyConstraint(["organization_id", "customer_ref"], ["customer_registry.organization_id", "customer_registry.reference"]),
+    sa.ForeignKeyConstraint(["organization_id", "contract_ref"], ["contract_registry.organization_id", "contract_registry.reference"]),
+)

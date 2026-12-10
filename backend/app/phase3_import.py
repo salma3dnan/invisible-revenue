@@ -9,6 +9,7 @@ from sqlalchemy import insert, select
 from sqlalchemy.exc import DataError, IntegrityError
 
 from app.models import Contract, Customer
+from app.phase3_access import require_import_access
 from app.phase3_ingest import parse_source
 from app.phase3_schema import metadata
 
@@ -72,6 +73,40 @@ def _write_row(conn, organization_id, table_name, filename, digest, row):
 
 
 def import_file(engine, organization_id, table_name, filename, data, *, dry_run=False, column_mapping=None):
+    """Trusted operator entry point. Use import_tenant_file for external callers."""
+    return _import_file(engine, organization_id, table_name, filename, data,
+                        dry_run=dry_run, column_mapping=column_mapping)
+
+
+def import_tenant_file(engine, organization_id, token, table_name, filename, data, *,
+                       dry_run=False, column_mapping=None):
+    """Import for an authenticated, explicitly authorized tenant."""
+    return _import_file(engine, organization_id, table_name, filename, data,
+                        dry_run=dry_run, column_mapping=column_mapping,
+                        authorize=lambda conn: require_import_access(conn, organization_id, token))
+
+
+def list_tenant_imports(engine, organization_id, token, *, after=None, limit=50):
+    """Return a stable bounded page of accepted and rejected import batches."""
+    if type(limit) is not int or not 1 <= limit <= 100:
+        raise ValueError("Import history page size must be between 1 and 100")
+    if after is not None and (not isinstance(after, str) or not 1 <= len(after) <= 80):
+        raise ValueError("Invalid import history cursor")
+    batches = metadata.tables["data_imports"]
+    query = select(batches).where(batches.c.organization_id == organization_id)
+    if after is not None:
+        query = query.where(batches.c.reference > after)
+    with engine.begin() as conn:
+        require_import_access(conn, organization_id, token)
+        rows = conn.execute(query.order_by(batches.c.reference).limit(limit + 1)).mappings().all()
+    return {
+        "items": [dict(row) for row in rows[:limit]],
+        "next_cursor": rows[limit - 1]["reference"] if len(rows) > limit else None,
+    }
+
+
+def _import_file(engine, organization_id, table_name, filename, data, *,
+                 dry_run, column_mapping, authorize=None):
     if table_name not in SUPPORTED_SOURCES:
         raise ValueError("Unsupported source")
 
@@ -90,6 +125,8 @@ def import_file(engine, organization_id, table_name, filename, data, *, dry_run=
         if conn.dialect.name == "sqlite":
             # Legacy SQLite drivers do not begin a transaction on SELECT.
             conn.exec_driver_sql("BEGIN IMMEDIATE")
+        if authorize is not None:
+            authorize(conn)
         # Hold the organization lock through the outcome write.
         if conn.scalar(select(org.c.id).where(org.c.id == organization_id).with_for_update()) is None:
             raise ValueError("Unknown organization")
@@ -98,15 +135,31 @@ def import_file(engine, organization_id, table_name, filename, data, *, dry_run=
         )) is not None:
             return {"accepted": 0, "duplicate": True}
 
+        evidence = {
+            "organization_id": organization_id,
+            "recorded_on": date.today(),
+            "source_file": filename,
+            "source_digest": digest,
+            "source_row": 1,
+        }
+
         source_row = 1
         savepoint = conn.begin_nested()
         try:
             rows = parse_source(data, extension, column_mapping=column_mapping)
             if not rows:
                 raise ValueError("File contains no records")
+            if not dry_run:
+                conn.execute(insert(batch).values(**evidence, reference=key, status="accepted"))
             for row in rows:
                 source_row = row["source_row"]
                 _write_row(conn, organization_id, table_name, filename, digest, row)
+                if not dry_run and table_name in {"customers", "contracts"}:
+                    field = "customer_ref" if table_name == "customers" else "contract_ref"
+                    conn.execute(insert(metadata.tables["import_foundation_rows"]).values(
+                        organization_id=organization_id, batch_ref=key, source_row=source_row,
+                        **{field: row["reference"]},
+                    ))
         except (ValueError, DataError, IntegrityError) as error:
             savepoint.rollback()
             failure = error
@@ -116,16 +169,7 @@ def import_file(engine, organization_id, table_name, filename, data, *, dry_run=
             else:
                 savepoint.commit()
 
-        evidence = {
-            "organization_id": organization_id,
-            "recorded_on": date.today(),
-            "source_file": filename,
-            "source_digest": digest,
-            "source_row": 1,
-        }
-        if not dry_run and failure is None:
-            conn.execute(insert(batch).values(**evidence, reference=key, status="accepted"))
-        elif not dry_run:
+        if not dry_run and failure is not None:
             # Repeated failures preserve the original evidence. Corrected
             # dependencies can still make this same file importable later.
             rejected_key = f"rejected:{key}"
