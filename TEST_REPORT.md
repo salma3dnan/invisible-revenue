@@ -67,3 +67,14 @@ Baseline remote reference was read through official GitHub API: `main=0c869f7532
 | Financial engine, auth and org isolation | Real features | NOT IMPLEMENTED / NOT TESTED |
 
 No production verification, financial precision/recall metrics, deployment, licensed photo artifacts or browser screenshot claims. GitHub CI is a new configuration, not an observed pass at time of documentation update. Initial schema/financial rules unchanged.
+
+
+### Verified GitHub Actions execution — 2026-12-10
+**Source:** [GitHub Actions run 48473238475](https://github.com/salma3dnan/invisible-revenue/actions/runs/48473238475), head `f85efc47b6ec2b04ee34fb017bf314d08148f8d5`, status `completed`, conclusion **success** (GitHub REST response).
+
+| CI job | Result | What the workflow executed |
+|---|---|---|
+| `frontend` | **PASS** | npm install, Next.js production build, TypeScript `tsc --noEmit` |
+| `backend` | **PASS** | Python dependency install, pytest, PostgreSQL 16 Alembic `upgrade head`, actual PostgreSQL schema/version and API readiness assertions |
+
+**Important:** CI success verifies only those steps on the published commit. Docker Compose runtime, frontend page in a real browser, screenshots, deployed hosting, and application financial flows remain **not executed / not verified**. Original local npm DNS blocker still exists and is not incorrectly represented as resolved locally.
