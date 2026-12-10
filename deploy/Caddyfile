@@ -10,7 +10,8 @@
 	request_body {
 		max_size 16MB
 	}
-	basic_auth {
+	@gated not path / /design-system /favicon.ico /_next/static/*
+	basic_auth @gated {
 		{$IR_GATE_USER} {$IR_GATE_HASH}
 	}
 	reverse_proxy web:3000 {

@@ -811,3 +811,43 @@ verification are pending at this checkpoint.
   Caddy was started for independent HTTPS verification.
 - External host credentials, DNS, validated public TLS, release job
   execution and external browser verification remain pending.
+
+### Phase 10 disposable HTTPS verification
+
+- Ran Alembic upgrade from an empty PostgreSQL 16 database, downgraded
+  to the foundation revision, and upgraded again to `a81a0f1d0002`.
+  Python 3.12 `pytest -q -s` with `PHASE3_TEST_DATABASE_URL` set to
+  that migrated database finished with 60 passed. The suite covered
+  session expiry and logout, tenant reads, cross-tenant denial and
+  owner-only writes.
+- The full synthetic PostgreSQL regression reproduced 60 findings,
+  105 legitimate controls, MYR 69,541.35 suspected exposure,
+  MYR 1,125.00 unallocated cash, MYR 1,500.00 outstanding receivables,
+  and MYR 0.00 verified recovery. Source SHA-256 was
+  `1ff0ac03bf0180a5306df62469999d34dcd4fa8406153cf615e7ac27ce3f4db8`.
+- The acceptance browser reached a standalone Next.js production
+  build through Caddy with an internal CA, connected to FastAPI and
+  a PostgreSQL 16 container. Curl separately verified the internal
+  CA and hostname. Liveness/readiness returned 200, foreign Origin
+  returned 403, and accessing the tenant API without an application
+  session returned 401. After scoping the edge gate, the landing page
+  returned 200 and an unauthenticated request to login returned 401.
+- Chromium exercised registration, import validation, detection,
+  evidence, recovery, exports, audit and logout. The secure session
+  cookie was named `__Host-ir_session` with Secure, HttpOnly,
+  SameSite=Strict and path `/`. All 25 axe scans reported zero
+  violations. The small browser fixture verified MYR 150.00, with
+  MYR 109.99 remaining after a MYR 40.01 posted refund.
+  [Desktop findings](docs/design/screenshots/phase10-https-findings-desktop.png)
+  and [mobile detection](docs/design/screenshots/phase10-https-detection-mobile.png)
+  are genuine browser captures from the disposable stack.
+- A PostgreSQL custom dump of that test stack restored into a
+  separate database on the disposable instance. Revision and six
+  table counts matched, including 2 organizations, 2 accounts,
+  4 customers, 3 contracts, 35 invoices and 35 payments. The
+  separate-container drill is part of the hosted production-stack job.
+- Earlier attempts hit the Cloud disk quota and an initial browser
+  harness DNS mismatch. The final tests used a fresh migrated
+  regression database and resolved fixture requests in the browser
+  itself. No public certificate, external deployment, external
+  monitoring or host rollback has been verified.

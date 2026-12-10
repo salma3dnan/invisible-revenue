@@ -486,3 +486,20 @@ a host operator runbook. Standalone output passed the local Next.js
 build and TypeScript check. No changes to the accepted financial code
 or schema head were made. The next action is to verify the published
 CI run and obtain a host and DNS for a public-certificate release.
+
+### HTTPS and financial regression evidence
+
+The Cloud test stack reproduced the accepted 60 findings and 105
+legitimate controls on PostgreSQL 16. All 60 backend tests passed on the
+migrated disposable database. The HTTPS browser suite completed against
+Next.js, FastAPI and PostgreSQL. A custom-format PostgreSQL backup
+restored successfully to a separate disposable database. Selected
+browser captures are committed with the test report.
+
+The landing page and design reference remain public in the release
+configuration. Account and workspace routes require the demo gate.
+The exact next action after production-stack CI is green is to
+provision an authorized Linux host and public DNS with the credentials
+described in [the deployment runbook](deploy/README.md), then dispatch
+the release and verify the actual hosted URL. The deployment and
+external acceptance remain open. No Phase 11 work has started.

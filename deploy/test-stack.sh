@@ -40,7 +40,10 @@ export PHASE9_AXE_RESULT="$RUNNER_TEMP/ir-screenshots/accessibility.json"
 export PHASE9_AXE_PATH="$PWD/frontend/node_modules/axe-core/axe.min.js"
 curl_tls=(curl --silent --show-error --retry 5 --retry-connrefused --noproxy ir.test
     --resolve ir.test:18443:127.0.0.1 --cacert "$RUNNER_TEMP/ir-test-ca.crt")
-[[ $("${curl_tls[@]}" -o /dev/null -w '%{http_code}' "$FOUNDATION_BASE_URL/") = 401 ]]
+[[ $(curl --silent --show-error --noproxy ir.test --resolve ir.test:18080:127.0.0.1 \
+    -o /dev/null -w '%{http_code}' http://ir.test:18080/) = 308 ]]
+"${curl_tls[@]}" --fail --output /dev/null "$FOUNDATION_BASE_URL/"
+[[ $("${curl_tls[@]}" -o /dev/null -w '%{http_code}' "$FOUNDATION_BASE_URL/login") = 401 ]]
 "${curl_tls[@]}" --fail -u "$IR_BROWSER_GATE_USER:$IR_BROWSER_GATE_PASSWORD" "$FOUNDATION_BASE_URL/api/health"
 "${curl_tls[@]}" --fail -u "$IR_BROWSER_GATE_USER:$IR_BROWSER_GATE_PASSWORD" "$FOUNDATION_BASE_URL/api/ready"
 [[ $("${curl_tls[@]}" -u "$IR_BROWSER_GATE_USER:$IR_BROWSER_GATE_PASSWORD" -o /dev/null -w '%{http_code}' \

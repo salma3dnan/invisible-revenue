@@ -15,8 +15,9 @@ Bash, enough disk for image builds and retained backups, DNS for the
 demo hostname, and inbound TCP 80 and 443. The cost depends on the
 host, DNS and backup storage supplied by the project owner. Caddy can
 obtain a public certificate automatically when the hostname and ports
-are reachable. This deployment uses a separate HTTPS access gate, and
-each invited viewer registers their own account and organization.
+are reachable. The landing page and design reference are public. The
+workspace and account APIs require separate HTTPS gate credentials.
+Each invited viewer registers their own account and organization.
 
 Clone the repository to `/srv/invisible-revenue/source`. Provision
 `/srv/invisible-revenue/production.env` from `production.env.example`,
