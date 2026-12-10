@@ -5,7 +5,7 @@ from decimal import Decimal
 from fastapi import HTTPException
 from sqlalchemy import insert, select
 
-from app.identity import authenticated
+from app.identity import authenticated, now
 from app.identity_schema import memberships
 from app.workspace.schema import events
 
@@ -29,4 +29,4 @@ def require_member(conn, request, organization_id, *, write=False):
 
 def audit(conn, organization_id, actor_id, action, detail, finding_id=None):
     conn.execute(insert(events).values(organization_id=organization_id, finding_id=finding_id,
-                                       actor_id=actor_id, action=action, detail=detail))
+                                       actor_id=actor_id, action=action, detail=detail, occurred_at=now()))

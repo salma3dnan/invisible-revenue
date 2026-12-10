@@ -395,3 +395,10 @@ Bank reconciliation and post-verification reversals remain outside the
 current application workflow. Detection executes synchronously.
 
 Phase 8 awaits explicit senior architect acceptance.
+
+## Phase 8 report snapshot checkpoint
+
+Phase 8 branches from accepted Phase 7 handover `5c889b2`.
+Migration `a81a0f1d0001` adds saved reports with tenant-scoped reads,
+explicit reporting and decision cutoffs, and paged supporting records.
+Exports, recovery reconciliation and browser integration are in progress.

@@ -251,7 +251,7 @@ def verify_recovery(conn, organization_id, case, actor_id, correction_id, alloca
         raise HTTPException(422, "The allocation exceeds the remaining confirmed amount.")
     ident = conn.scalar(insert(recoveries).values(
         organization_id=organization_id, finding_id=finding_id, correction_id=correction_id,
-        allocation_ref=allocation_ref, amount=allocation["amount"], settled_on=receipt["recorded_on"],
+        allocation_ref=allocation_ref, amount=allocation["amount"], settled_on=receipt["recorded_on"], verified_at=now(),
     ).returning(recoveries.c.id))
     audit(conn, organization_id, actor_id, "recovery_verified", {
         "recovery_id": ident, "allocation": allocation_ref, "receipt": receipt["reference"],

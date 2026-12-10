@@ -634,3 +634,10 @@ payment allocation.
 | Financial records | [1440 px](docs/design/screenshots/phase7-records-desktop.png) | |
 | Imports | [1440 px](docs/design/screenshots/phase7-imports-desktop.png) | |
 | Detection rules | [1440 px](docs/design/screenshots/phase7-detection-desktop.png) | |
+
+## Phase 8 snapshot checkpoint
+
+The workspace lifecycle passed on SQLite and PostgreSQL. A saved report
+stayed unchanged after later decisions and settlement. A newly captured
+historical report reproduced the original totals. The test also covered
+current recovery totals, run comparison, pagination and tenant denial.

@@ -64,6 +64,16 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     assert len(grid["items"]) == 1 and grid["next_offset"] == 1
     assert owner.get(root + "/findings", params={"offset": 1, "limit": 1}).json()["items"] != grid["items"]
 
+    frozen_id = owner.post(root + "/reports", json={}).json()["id"]
+    frozen_path = root + "/reports/" + frozen_id
+    frozen = owner.get(frozen_path).json()
+    assert frozen["counts"]["findings"] == 4
+    assert frozen["totals"]["verified_recovery"] == "0.00"
+    assert outsider.get(frozen_path).status_code == 404
+    assert outsider.get(f"/workspace/organizations/{other_org}/reports/{frozen_id}").status_code == 404
+    assert outsider.get(root + "/audit").status_code == 404
+    assert owner.get(frozen_path, params={"limit": 1}).json()["next_offset"] == 1
+
     [item] = owner.get(root + "/findings", params={"module": "A", "search": "K0000-03"}).json()["items"]
     case = root + "/findings/" + item["finding_id"]
     dossier = owner.get(case).json()
@@ -141,6 +151,16 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     assert confirmed["confirmed_amount"] == "150.00"
     assert confirmed["investigation_status"] == "closed"
     assert overlap["finding_id"] not in {row["finding_id"] for row in result["priority_findings"]}
+
+    assert owner.get(frozen_path).json() == frozen
+    old_id = owner.post(root + "/reports", json={"run_id": run.json()["run_id"]}).json()["id"]
+    old = owner.get(root + "/reports/" + old_id).json()
+    assert old["totals"] == frozen["totals"]
+    current_id = owner.post(root + "/reports", json={"comparison_id": run.json()["run_id"]}).json()["id"]
+    current = owner.get(root + "/reports/" + current_id).json()
+    assert current["totals"]["verified_recovery"] == "150.00"
+    assert current["comparison"]["run_id"] == run.json()["run_id"]
+    assert current["totals"]["remaining_recoverable"] == "0.00"
 
     execute = api.execute_detection
 

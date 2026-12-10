@@ -500,3 +500,12 @@ indicates work in progress while the synchronous request runs. An engine
 error rolls back its snapshot and records an actor-attributed failure,
 including its policy, rule version and timestamp. Recent failures are
 visible in the detection workspace.
+
+## Phase 8 reporting snapshots
+
+Report creation runs under the existing organization write lock. A
+report saves one bounded payload of database projections, including the
+selected detection run, an explicit operational cutoff, and exportable
+source references. Subsequent reads and exports use that payload.
+Historical projections use recorded decisions through the detection
+completion time. Current projections freeze decisions at creation.

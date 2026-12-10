@@ -2,10 +2,12 @@
 import base64
 import binascii
 import logging
+import json
 from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
+from uuid import uuid4
 
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, Path, Query, Request
@@ -17,13 +19,14 @@ from app.db import get_engine
 from app.detection.model import Policy, RULES, VERSION
 from app.detection.schema import detection_runs
 from app.detection.service import execute_detection
-from app.identity import organizations
+from app.identity import now, organizations
 from app.identity_schema import memberships
 from app.phase3_import import SUPPORTED_SOURCES, _import_file
 from app.phase3_ingest import MAX_BYTES, SourceValidationError
 from app.phase3_quality import _balance_control
-from app.workspace import cases, queries
+from app.workspace import cases, queries, reporting
 from app.workspace.access import ZERO, audit, require_member
+from app.workspace.reporting_schema import reports
 from app.workspace.schema import corrections, events, metadata, recoveries, review
 
 logger = logging.getLogger(__name__)
@@ -394,3 +397,65 @@ async def upload(request: Request, org: OrganizationID):
     except ValidationError:
         raise HTTPException(422, "Check the file, source type and mapping.") from None
     return await run_in_threadpool(ingest, request, org, data)
+
+
+ReportID = Annotated[str, Path(pattern=r"^[a-f0-9]{32}$")]
+
+
+class ReportInput(Input):
+    run_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    comparison_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    finding_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+
+def report_payload(conn, org, report_id):
+    result = conn.scalar(sa.select(reports.c.payload).where(
+        reports.c.organization_id == org, reports.c.id == report_id))
+    if result is None:
+        raise HTTPException(404, "Report not found.")
+    return result
+
+
+@router.post("/reports", status_code=201)
+def create_report(request: Request, org: OrganizationID, data: ReportInput):
+    with scoped(request, org, write=True) as (conn, actor):
+        created = now()
+        name = conn.scalar(sa.select(organizations.c.name).where(organizations.c.id == org))
+        payload = wire(reporting.report(conn, org, name, **data.model_dump(), created=created))
+        if len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > reporting.MAX_BYTES:
+            raise HTTPException(413, "The report exceeds the size limit. Select a smaller scope.")
+        report_id = uuid4().hex
+        payload["id"] = report_id
+        conn.execute(sa.insert(reports).values(id=report_id, organization_id=org, actor_id=actor["id"],
+                                               created_at=created, payload=payload))
+        audit(conn, org, actor["id"], "report_created", {"report_id": report_id, "basis": payload["basis"]})
+        return {"id": report_id}
+
+
+@router.get("/reports")
+def report_index(request: Request, org: OrganizationID, offset: Offset = 0, limit: Limit = 25):
+    with scoped(request, org) as (conn, _):
+        statement = sa.select(reports.c.id, reports.c.created_at,
+                              reports.c.payload["basis"].as_string().label("basis"),
+                              reports.c.payload["scope"].as_string().label("scope")).where(
+            reports.c.organization_id == org).order_by(reports.c.created_at.desc(), reports.c.id.desc())
+        return wire(queries.page(conn, statement, offset, limit))
+
+
+@router.get("/reports/{report_id}")
+def read_report(request: Request, org: OrganizationID, report_id: ReportID,
+                section: Literal["findings", "confirmations", "settlements"] = "findings",
+                offset: Offset = 0, limit: Limit = 25):
+    with scoped(request, org) as (conn, _):
+        payload = report_payload(conn, org, report_id)
+        sections = {key: payload.pop(key) for key in ("findings", "confirmations", "settlements")}
+        rows = sections[section]
+        return {**payload, "counts": {key: len(value) for key, value in sections.items()},
+                "items": rows[offset:offset+limit],
+                "next_offset": offset + limit if len(rows) > offset + limit else None}
+
+
+@router.get("/audit")
+def workspace_audit(request: Request, org: OrganizationID, offset: Offset = 0, limit: Limit = 25):
+    with scoped(request, org) as (conn, _):
+        return wire(queries.page(conn, queries.activity_query(org), offset, limit))
