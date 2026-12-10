@@ -235,9 +235,11 @@ with sync_playwright() as playwright, TemporaryDirectory() as fixture_directory:
         page.get_by_role("button", name="Reconcile this batch").click()
         expect(page.get_by_text("MYR 109.99", exact=True).first).to_be_visible()
         qa_capture("reconciliation", "mobile")
-        for screen, name in (("findings","findings"), ("records","records"), ("imports","imports"), ("detection","detection")):
+        for screen, heading in (("findings", "Findings register"), ("records", "Financial records"),
+                                ("imports", "Data imports"), ("detection", "Detection rules")):
             page.goto(f"{workspace}/{screen}")
-            qa_capture(name, "mobile")
+            expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
+            qa_capture(screen, "mobile")
         page.locator("summary").filter(has_text="Account").click()
         page.get_by_role("button", name="Sign out").click()
         expect(page).to_have_url(f"{base}/login")
