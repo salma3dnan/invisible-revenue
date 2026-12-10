@@ -411,3 +411,22 @@ record the actor and selected report. Migration `a81a0f1d0002` adds
 append-only recovery adjustments. Current reports reconcile supported
 source reversals before capture and show ambiguous evidence for review.
 Final hosted regression and screenshot verification are in progress.
+
+## Phase 8 handover for senior architect review
+
+The reporting and reliability work is published on
+[`phase8-reporting-reliability`](https://github.com/salma3dnan/invisible-revenue/tree/phase8-reporting-reliability).
+The [tested implementation](https://github.com/salma3dnan/invisible-revenue/commit/6ff1e615ebf63ab37adae9d1219af58e113f03ff)
+descends from accepted Phase 7 handover `5c889b2`. The migration head
+is `a81a0f1d0002`.
+
+Reports freeze run context and operational cutoffs. Owners create
+reports and reconcile substantiated settlement changes. Members read
+and download saved reports. Exports record a tenant-scoped audit
+event. Use the Compose setup in [README.md](README.md) and navigate
+to Reports, Recovery or Audit history in an organization workspace.
+
+The [Phase 8 acceptance matrix](TEST_REPORT.md#phase-8-acceptance-matrix)
+links hosted verification, the accepted financial fingerprint,
+known limitations and the screenshot gallery. Phase 9 awaits
+explicit senior architect acceptance.

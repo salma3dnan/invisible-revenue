@@ -660,3 +660,34 @@ failure. Chromium independently downloaded an executive PDF and
 findings CSV and found the two export events at 1440, 768 and 390
 CSS pixels. The executive PDF rendered on two A4 pages. Its printed
 date, fingerprint and MYR 150.00 matched the saved synthetic report.
+
+## Phase 8 acceptance matrix
+
+The [tested implementation](https://github.com/salma3dnan/invisible-revenue/commit/6ff1e615ebf63ab37adae9d1219af58e113f03ff)
+is on `phase8-reporting-reliability` and descends from the accepted
+Phase 7 handover `5c889b2d60b0284f55035c977eda66320937c264`.
+
+| Area | Evidence |
+| --- | --- |
+| Financial reports | Saved reports show separately calculated suspected and confirmed exposure, verified recovery, outstanding receivables, unallocated cash, payment exceptions, and the remaining recoverable amount. Findings include source provenance, exposure included in the report, aging and status. The reports also show comparisons, department exposure and import freshness. |
+| Historical snapshot | A report saved before confirmation and recovery returned identical JSON after later changes. A new report scoped to the original run reproduced its totals. A previously saved recovery report retained the original verified figure after an adjustment. |
+| CSV correctness | CSV used saved records, stable ordering, report context, finding identifiers and source checksums. The exported amounts summed to the report's suspected exposure. Formula prefixes, whitespace and controls were tested. |
+| PDF reports | Executive, findings, dossier and recovery documents generated from persisted reports. The executive PDF downloaded in Chromium, extracted with its correct figures and SHA-256, and rendered as two inspected A4 pages with page headings and footers. |
+| Audits and permissions | Both browser downloads created actor-attributed audit entries. Anonymous reports were denied, foreign-tenant report IDs and exports returned 404, and organization-level authorization tests remained in place. |
+| Recovery adjustments | A pending refund remained unresolved. A posted MYR 40.00 refund reduced a synthetic verified settlement to MYR 110.00. Concurrent retries wrote one adjustment. A source-marked allocation void reduced the remaining settlement to zero in the API test. |
+| Reliability | Tests covered bounded API pages, a rejected oversized historical projection, invalid reporting scope, deterministic repeated export bytes, and a sanitized 503 after an injected database failure. Report creation and adjustment are serialized by organization. |
+| Migrations | `a81a0f1d0001` stores report snapshots and `a81a0f1d0002` stores append-only settlement adjustments. Local SQLite and PostgreSQL upgraded, rolled back to the original foundation, and upgraded again. |
+| Backend, PostgreSQL and frontend | 42 standard backend tests and 18 PostgreSQL tests passed. Next.js production build and TypeScript passed. [Hosted Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48563671805) |
+| Docker and browser | Docker Compose and PostgreSQL readiness, preserved-volume restart, and existing application flows passed. Chromium saved a report, downloaded CSV and PDF, and verified audit history across the 1440, 768 and 390 px layouts. [Hosted Compose and Chromium](https://github.com/salma3dnan/invisible-revenue/actions/runs/48563671542) |
+| Financial regression | The accepted evaluation retained all 60 seeded findings, 105 legitimate controls, and source SHA-256 `1ff0ac03bf0180a5306df62469999d34dcd4fa8406153cf615e7ac27ce3f4db8`. It retained MYR 69,541.35 suspected exposure, MYR 1,500.00 outstanding receivables, MYR 1,125.00 unallocated cash, and MYR 0.00 verified recovery. |
+| Screenshots | The captures below show the actual reporting and export interface with a disposable synthetic organization. |
+| Remaining limitations | A shared-receipt refund with ambiguous allocation remains an exception. Crediting or voiding an invoice does not itself prove a bank reversal. Accepted legacy receivable controls are tied to the stored run and fingerprint. They do not contain an itemized register of arrangements. Investigation and source cutoffs are shown separately. |
+| Persistence and scope | GitHub refs for `main` and all Phase 3–7 recovery branches match pre-Phase 8 values. Phase 9 awaits explicit architect acceptance. |
+
+### Phase 8 Chromium screenshots
+
+| Screen | Capture |
+| --- | --- |
+| Report creation | [Desktop](docs/design/screenshots/phase8-report-index-desktop.png) |
+| Saved report and exports | [Desktop](docs/design/screenshots/phase8-report-desktop.png) · [Tablet](docs/design/screenshots/phase8-report-tablet.png) · [Mobile](docs/design/screenshots/phase8-report-mobile.png) |
+| Organization audit history | [Mobile](docs/design/screenshots/phase8-audit-mobile.png) |

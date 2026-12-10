@@ -1,6 +1,6 @@
 # Invisible Revenue
 
-**Financial Intelligence Archive** — an evidence-led revenue assurance and investigation platform. **Current status: Phase 7 core application on `phase7-core-application`.** Read `AGENTS.md`, `PROJECT_STATUS.md`, `IMPLEMENTATION_PLAN.md`, and original directives in `docs/` before development.
+**Financial Intelligence Archive** — an evidence-led revenue assurance and investigation platform. **Current status: Phase 8 reporting and reliability on `phase8-reporting-reliability`.** Read `AGENTS.md`, `PROJECT_STATUS.md`, `IMPLEMENTATION_PLAN.md`, and original directives in `docs/` before development.
 
 ### Backend
 
@@ -27,6 +27,12 @@ Open `/register` to set up an interactive account and organization, then
 open `/workspace` to select the organization and reach the financial
 workflow. The workspace supports source imports, detection, evidence
 review, documented corrective actions and verified settlement.
+
+Open **Reports** to save a current or historical financial snapshot,
+compare detection runs, navigate supporting records, and download
+CSV or PDF. Open **Audit history** to see report downloads and other
+recorded activity. The **Recovery** workspace lets owners reconcile
+settlement changes and shows exceptions that need manual review.
 
 ### Frontend and checks
 
