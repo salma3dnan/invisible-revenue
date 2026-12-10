@@ -129,7 +129,7 @@ def test_foundation_registry_rejects_foreign_organization(database):
             organization_id=outsider, reference="OTHER", name="Other customer",
         ).returning(customers.c.id))
         contract = conn.scalar(insert(contracts).values(
-            customer_id=customer, reference=f"REGISTRY-{owner}", amount=10, currency="MYR",
+            customer_id=customer, organization_id=owner, reference=f"REGISTRY-{owner}", amount=10, currency="MYR",
         ).returning(contracts.c.id))
         for table_name, source in (("customer_registry", customer), ("contract_registry", contract)):
             registry = metadata.tables[table_name]
@@ -144,3 +144,28 @@ def test_foundation_registry_rejects_foreign_organization(database):
             conn.execute(update(customers).where(customers.c.id == customer).values(organization_id=outsider))
         with pytest.raises(IntegrityError), conn.begin_nested():
             conn.execute(update(contracts).where(contracts.c.id == contract).values(customer_id=outsider_customer))
+
+
+def test_contract_references_are_scoped_and_customer_owner_is_enforced(database):
+    engine, (first, second) = database
+    customers = b"reference,name\nC-SHARED,Fictional customer\n"
+    contracts = b"reference,customer_ref,amount,currency\nK-SHARED,C-SHARED,120.00,MYR\n"
+    for owner in (first, second):
+        assert import_file(engine, owner, "customers", "customers.csv", customers)["accepted"] == 1
+        assert import_file(engine, owner, "contracts", "contracts.csv", contracts)["accepted"] == 1
+
+    customer_table = metadata.tables["customers"]
+    contract_table = metadata.tables["contracts"]
+    with engine.begin() as conn:
+        stored_owners = conn.scalars(
+            select(contract_table.c.organization_id).where(contract_table.c.reference == "K-SHARED")
+        )
+        assert set(stored_owners) == {first, second}
+        foreign_customer = conn.scalar(
+            select(customer_table.c.id).where(customer_table.c.organization_id == second)
+        )
+        with pytest.raises(IntegrityError), conn.begin_nested():
+            conn.execute(insert(contract_table).values(
+                organization_id=first, customer_id=foreign_customer,
+                reference="FORGED", amount=100, currency="MYR",
+            ))

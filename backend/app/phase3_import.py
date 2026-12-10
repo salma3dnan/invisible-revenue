@@ -52,7 +52,7 @@ def _write_row(conn, organization_id, table_name, filename, digest, row):
         if customer_id is None:
             raise ValueError("Unknown customer reference")
         contract_id = conn.scalar(insert(Contract.__table__).values(
-            customer_id=customer_id, reference=reference, **row
+            customer_id=customer_id, organization_id=organization_id, reference=reference, **row
         ).returning(Contract.id))
         conn.execute(insert(metadata.tables["contract_registry"]).values(
             organization_id=organization_id, reference=reference, source_id=contract_id

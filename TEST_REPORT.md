@@ -167,3 +167,49 @@ Prior backend run 48478011886 reported 10 passed, 1 failed (shared metadata tabl
   preparation. Final results must be recorded after execution.
 - GitHub's branch metadata reported `main` as unprotected. Its SHA
   remained `f20df5c2fefec517693ecc83ec72537b6a83dada`.
+
+## Full synthetic controls measured on PostgreSQL 16
+
+Executed on migration `c31a0f1d0002` with Python 3.12. The full backend
+suite passed **19 tests**. The source was generated twice, compared
+byte-for-byte, imported through preview and transactional persistence,
+rejected on repeated submission as a duplicate, and independently
+summed from CSV using Decimal. Values below matched the stored counts
+and sums. Invoice line sums matched each invoice and allocations matched
+each payment less the seeded unallocated MYR 75.00 where applicable.
+
+| Source relation | Stored records | Stored total (MYR) | Source SHA-256 |
+| --- | ---: | ---: | --- |
+| billing_schedules | 9000 | 50508942.48 | `65f7ec446f861d451d20475c767d8545774f372d938396f3c0bc64975f7be34e` |
+| contract_amendments | 15 | 65041.35 | `e165057979b65d052d2fec48b42bf8627d8fdde72aae7b18728b5c391ac55c9e` |
+| contracts | 750 | 50510442.48 | `8bf97423dc222c5979bdb2ff1c305209d1d10a20476a2e656a22c7fb054e334e` |
+| credit_notes | 15 | 1500.00 | `5223f45f8c38733f99097164a89daafb6a70d47f59fdad32233da11e48b05bd3` |
+| customers | 400 | — | `0da3e3a9061b7015a9d8eacddf298c261293c8a5e1df02e4f1240961dc2dc580` |
+| discount_approvals | 15 | 1500.00 | `20aab7726cf03b3cc93f1aa9cf4be6e307c9d00c0c6b51dae979ad4f697c0a37` |
+| invoice_lines | 8970 | 50304818.43 | `73e892d0567d58588dab02bff8fd9a1169269f3615e1e69c59ef2f0a5e7b6eda` |
+| invoices | 8970 | 50304818.43 | `9f264827510b54b8e5558040d8e633a62f335e3bbb12d686231853893dd06651` |
+| payment_allocations | 8970 | 50301818.43 | `29ed127ea009c19fb39c7f11eacdfcaeee57a5612dba764c688289458283e8d9` |
+| payments | 8970 | 50302943.43 | `7695ec235391f9d8465872703726b1d294c1c95d127e473aefae13755daf00f6` |
+| service_deliveries | 9000 | 50508942.48 | `fb3c3a66da6bb12691f868c870b31a13efb58073a6d5117adcad1494e2069a25` |
+
+Independent ground-truth manifest contained 165 entries with SHA-256
+`a4ca5ab9c2b0ebb1d85911d6431c230a00349e06d2cc404cca1b4381da6a9283`.
+The MYR 1,125.00 difference between receipts and allocations is the
+unallocated balance. The MYR 3,000.00 difference between invoices and
+allocations reflects approved credits and outstanding installments in
+these fixtures.
+
+[Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48481013031)
+and [Compose/browser checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48481013038)
+for `387fb51` both completed successfully.
+
+### Contract ownership checkpoint
+
+- PostgreSQL 16 upgrade to `c31a0f1d0003`, downgrade to the foundation,
+  and re-upgrade passed on a disposable database.
+- PostgreSQL test for same contract reference across tenants and
+  rejection of an attempted cross-tenant customer link passed.
+- SQLite migration round trip with a pre-existing foundation contract
+  passed and verified its backfilled organization.
+- The full rerun on `c31a0f1d0003` and its hosted CI were pending at
+  checkpoint preparation.

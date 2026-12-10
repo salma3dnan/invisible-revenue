@@ -37,10 +37,20 @@ def test_initial_migration_roundtrip(tmp_path):
     run_alembic(url, "upgrade", "b02151f4a9df")
     check("b02151f4a9df", foundation, financial)
     assert set(inspect(engine).get_table_names()) == foundation | {"alembic_version"}
+    with engine.begin() as connection:
+        connection.execute(text("INSERT INTO organizations (id, name) VALUES (1, 'Old organization')"))
+        connection.execute(text(
+            "INSERT INTO customers (id, organization_id, reference, name) VALUES (1, 1, 'C1', 'Old customer')"
+        ))
+        connection.execute(text(
+            "INSERT INTO contracts (id, customer_id, reference, amount, currency) VALUES (1, 1, 'K1', 75, 'MYR')"
+        ))
     run_alembic(url, "upgrade", "c31a0f1d0001")
     check("c31a0f1d0001", foundation | financial)
     run_alembic(url, "upgrade", "head")
     check(head, foundation | financial)
+    with engine.connect() as connection:
+        assert connection.scalar(text("SELECT organization_id FROM contracts WHERE id = 1")) == 1
     from app.phase3_schema import metadata
     assert set(inspect(engine).get_table_names()) == set(metadata.tables) | {"alembic_version"}
     run_alembic(url, "downgrade", "b02151f4a9df")

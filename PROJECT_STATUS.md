@@ -107,3 +107,21 @@ per-tenant actor authorization, complete import lineage and history
 access, and independent reconciliation of all legitimate scenarios.
 Financial routes remain inaccessible through HTTP. Do not proceed to
 Phase 4 before architect acceptance.
+
+## Phase 3 contract ownership checkpoint
+
+The fixture and registry checkpoint is published at
+`387fb51b0966ab336b0e0a09054535905392dccc`. Foundation run 48481013031
+and Compose/browser run 48481013038 passed.
+
+Migration `c31a0f1d0003` now derives existing contract owners from their
+customers and enforces the pairing with a composite foreign key.
+Contract references are unique within each organization. The migration
+rejects downgrade when cross-organization duplicate references would
+violate the previous global constraint. PostgreSQL continues to support
+existing inserts that omit the organization and identify a valid customer.
+
+Continue remaining Phase 3 work on `phase3-data-engineering`. Prioritize
+authenticated tenant grants, detailed financial record modeling, and
+complete import lineage and status querying. Financial routes remain
+disabled. Phase 4 remains subject to senior architect acceptance.
