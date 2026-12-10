@@ -5,7 +5,10 @@
 The selected candidate is one Render Free web service with Neon Free
 PostgreSQL. Oracle setup was abandoned at the owner’s direction. See
 [the card-free release](deploy/CARD_FREE.md). Provider account access
-and external acceptance are pending.
+and external acceptance are pending. The [Render image smoke job](https://github.com/salma3dnan/invisible-revenue/actions/runs/48637478445/job/149477665827)
+passed on `5ab1286` with TLS-verified disposable PostgreSQL. The
+next step is provider authorization, then a synthetic-only release
+and live acceptance on the assigned HTTPS hostname.
 ## Current recovery point — Phase 10
 
 **Deployment preparation verified. External deployment awaits access.**

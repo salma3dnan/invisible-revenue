@@ -926,3 +926,13 @@ The first hosted Render smoke run built the image, migrated over verified
 PostgreSQL TLS, and reached successful registration. Its cookie assertion
 called ripgrep, which was absent on that runner. The assertion now uses
 grep and the test container uses the Render Free 512 MB memory limit.
+
+The corrected [card-free-stack job](https://github.com/salma3dnan/invisible-revenue/actions/runs/48637478445/job/149477665827)
+passed on `5ab1286`. It built the Render image, applied the accepted
+migration over verified TLS to disposable PostgreSQL, and exercised
+the same-origin proxy, gate, foreign-origin rejection and secure
+session cookie with a 512 MB container memory setting. The existing
+[production-stack job](https://github.com/salma3dnan/invisible-revenue/actions/runs/48636894495/job/149475591716)
+also passed on the same application source, including browser and
+backup restoration checks on the Compose reference stack. These
+runs did not use live Render or Neon accounts.
