@@ -1,6 +1,6 @@
 # Invisible Revenue
 
-**Financial Intelligence Archive** — an evidence-led revenue assurance and investigation platform. **Current status: Phase 8 reporting and reliability on `phase8-reporting-reliability`.** Read `AGENTS.md`, `PROJECT_STATUS.md`, `IMPLEMENTATION_PLAN.md`, and original directives in `docs/` before development.
+**Financial Intelligence Archive** — an evidence-led revenue assurance and investigation platform. **Current status: Phase 9 quality assurance on `phase9-quality-assurance`.** Read `AGENTS.md`, `PROJECT_STATUS.md`, `IMPLEMENTATION_PLAN.md`, and original directives in `docs/` before development.
 
 ### Backend
 
@@ -38,7 +38,7 @@ settlement changes and shows exceptions that need manual review.
 
 ```bash
 cd frontend
-npm install --no-audit --no-fund
+npm ci --no-audit --no-fund
 npm run build
 npx tsc --noEmit
 ```

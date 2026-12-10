@@ -444,3 +444,18 @@ The QA workload imported 64,135 source rows and reproduced the
 accepted fingerprint. Reports recovered after a controlled lock
 timeout. The frontend now uses a committed npm lockfile with the
 patched PostCSS override for CI and Docker.
+
+## Phase 9 handover for senior architect review
+
+The QA work is published on
+[`phase9-quality-assurance`](https://github.com/salma3dnan/invisible-revenue/tree/phase9-quality-assurance)
+at [implementation `ff0907c`](https://github.com/salma3dnan/invisible-revenue/commit/ff0907cde28215f63873b90cfb7ac4c9bfb5885b),
+from accepted Phase 8 handover `7ab9e8e`. The Alembic head remains
+`a81a0f1d0002`. The release QA fixes cover recovery date boundaries,
+corrective invoice dates, distinct dossier landmarks and the locked
+PostCSS version.
+
+The [Phase 9 acceptance matrix](TEST_REPORT.md#phase-9-acceptance-matrix)
+contains hosted runtime evidence, exact reconciliation figures,
+performance measurements, the findings register and final screenshots.
+Deployment preparation awaits explicit Phase 10 approval.

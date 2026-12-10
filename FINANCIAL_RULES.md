@@ -311,3 +311,12 @@ Adjustments are append-only, bounded by the original settlement, and
 are subtracted from current recovery and historical recovery at their
 recording cutoff. An earlier saved report remains immutable. Source
 records provide documentary evidence and have no independent bank IDs.
+
+### Recovery verification date boundaries
+
+Corrective invoice validation uses issued lines available through the
+review date. Recovery verification excludes allocations recorded after
+that date and excludes credits and refunds dated before the linked
+invoice or receipt, respectively. A future-dated refund can affect
+reconciliation once it becomes eligible. These rules leave the
+Phase 4 detector, original fixture and approved control totals intact.

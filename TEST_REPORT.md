@@ -742,3 +742,48 @@ point-in-time result and do not certify deployed secrets or controls.
 | --- | --- | --- | --- | --- |
 | QA-03 | Moderate | Dossier accessibility | Axe reported `landmark-unique` on desktop and mobile in the full browser workflow. | Both complementary regions were unnamed. The workspace navigation and investigation review now have distinct accessible names. |
 | QA-04 | High | Corrective invoice verification | Import a valid current invoice and an additional line dated tomorrow. The SQLite regression reproduced HTTP 422 while recording the correction. | Invoice validation summed future lines before they were eligible. The selection now respects the same current-date cutoff as settlement verification. |
+
+## Phase 9 acceptance matrix
+
+The [tested implementation](https://github.com/salma3dnan/invisible-revenue/commit/ff0907cde28215f63873b90cfb7ac4c9bfb5885b) is based on accepted
+Phase 8 handover `7ab9e8e950695842f7ac7e837a808868077304aa`.
+All previous recovery branches were independently checked on GitHub.
+
+| Gate | Evidence |
+| --- | --- |
+| Financial integrity | All four rule families reproduced 15 seeded findings each, with 105 legitimate controls and source SHA-256 `1ff0ac03bf0180a5306df62469999d34dcd4fa8406153cf615e7ac27ce3f4db8`. Automated assertions pin the fingerprint and controls of MYR 69,541.35 suspected exposure, MYR 1,500.00 outstanding receivables, MYR 1,125.00 unallocated cash and MYR 0.00 verified recovery in the accepted fixture. |
+| Money and settlement evidence | The HTTP lifecycle covers duplicate allocation denial, genuine correction evidence, cross-run exposure claims, shared-receipt ambiguity, partial refunds, a full source void and concurrent reconciliation. The browser verified MYR 150.00, posted a MYR 40.01 refund and showed MYR 109.99 in net verified recovery. |
+| Historical and export consistency | Previously saved report values persisted through subsequent decisions and settlement adjustments. CSV rows summed to displayed totals. Repeated CSV and PDF bytes matched and four PDF types generated. |
+| Tenant, permission and session audit | Anonymous, foreign-tenant, member and owner paths exercised. Tests covered expiration, logout, cross-tenant report and export IDs, owner-only mutations, member downloads, literal search punctuation, rejection before upload processing, upload limits, same-origin policy, no-store responses and export attribution. Browser logout invalidated both navigation and API access. |
+| Browser workflow | Chromium ran the actual registration, onboarding, import validation, detection, findings, dossier comparison, case review, corrective invoice, recovery, adjustment, report, exported downloads, audit and logout against PostgreSQL. |
+| Accessibility and responsive QA | 25 axe scans of fully loaded screens across 1440, 1280, 768 and 390 CSS px reported zero violations after distinct dossier landmark labels were added. Keyboard checks exercised the skip link and focus landing in main content. Tests checked error announcement, labels, reduced motion and page overflow. Visual checks reviewed the rendered layouts. Screen reader testing and a comprehensive conformance audit remain open. |
+| Dependency and secret checks | Frontend npm audit returned zero advisories with the PostCSS override. The installed backend PyPI scan returned zero across 33 entries. Scoped Git pattern checks found no tracked private keys or provider tokens. |
+| Performance and failure recovery | The measured 64,135-row workload and timeout recovery are documented above. Hosted Compose verified startup, readiness and restart with preserved volumes. |
+| Backend, database and deployment regression | 42 standard tests and 18 PostgreSQL tests passed. SQLite and PostgreSQL exercised the application contract. Hosted PostgreSQL exercised migration upgrade, downgrade and upgrade. Frontend checks ran npm audit, the Next.js production build and TypeScript. [Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48569145402) · [Compose and browser](https://github.com/salma3dnan/invisible-revenue/actions/runs/48569145345) |
+| Visual evidence | Selected final Chromium captures appear below. Full browser and axe output is available in the hosted workflow artifact. |
+| Defects and fixes | QA-01 and QA-04 passed on SQLite and PostgreSQL. QA-02 passed npm audit and the locked frontend workflows. QA-03 passed desktop and mobile axe retests. Fix checkpoints are linked below. |
+| Release recommendation | Ready for senior architect review and deployment preparation. Production TLS, deployed-origin policy, secrets, monitoring, backup restoration and capacity at deployment load belong to the production environment. Source records continue to lack independent bank IDs. |
+
+### Phase 9 Chromium evidence
+
+| Screen | Capture |
+| --- | --- |
+| Landing | [Desktop](docs/design/screenshots/phase9-landing-desktop.png) · [Mobile](docs/design/screenshots/phase9-landing-mobile.png) |
+| Executive overview | [Desktop](docs/design/screenshots/phase9-overview-desktop.png) · [Mobile](docs/design/screenshots/phase9-overview-mobile.png) |
+| Findings register | [Desktop](docs/design/screenshots/phase9-findings-desktop.png) |
+| Revenue Evidence Dossier | [Desktop](docs/design/screenshots/phase9-dossier-desktop.png) · [Mobile](docs/design/screenshots/phase9-dossier-mobile.png) |
+| Financial records | [Mobile](docs/design/screenshots/phase9-records-mobile.png) |
+| Settlement reconciliation | [Mobile](docs/design/screenshots/phase9-reconciliation-mobile.png) |
+| Reports and exports | [Desktop](docs/design/screenshots/phase9-report-desktop.png) · [Tablet](docs/design/screenshots/phase9-report-tablet.png) |
+
+QA-01 is fixed in the [financial QA checkpoint](https://github.com/salma3dnan/invisible-revenue/commit/3c19dbf54b59d157774b0bbb0fbc4faf99e60730).
+QA-02, QA-03 and QA-04 are fixed in the [release verification checkpoint](https://github.com/salma3dnan/invisible-revenue/commit/186114feaa1a631af220d6099faf57f3870b4d59).
+
+Reproduce with `python -m pytest -q` in `backend`, `npm ci`,
+`npm run build` and `npx tsc --noEmit` in `frontend`.
+For the browser, run `docs/testing/phase7_browser_acceptance.py`
+against Compose using `PHASE9_AXE_PATH` set to the absolute path
+to the locked `frontend/node_modules/axe-core/axe.min.js`.
+`docs/testing/phase9_workload.py` targets a disposable stack via
+`FOUNDATION_BASE_URL`. Set `PHASE9_DATABASE_URL` to that stack's
+disposable PostgreSQL connection to enable the lock test.
