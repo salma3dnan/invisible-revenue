@@ -1,2 +1,26 @@
-# Project status
-Initial foundation in progress; not accepted. GitHub metadata reports zero size and no push permission. Local git initialized. Health endpoint, initial three-table schema, migration, frontend scaffold, design tokens and Compose configuration created. Full relational model, authentication, organization isolation enforcement, PostgreSQL verification, frontend dependency installation/build, browser verification and visual research remain pending. No deployment. Next: obtain write access and finish foundation before phase review.
+# Project status — 2026-12-10
+
+## Authorized scope
+Foundation preservation, backup verification, GitHub access diagnosis, and rerun of existing tests/migration only. **No next-phase development authorized.** Architect review pending.
+
+## Existing foundation
+- Verified original local commit: `204196ebb26cf7aa48978d9c3ac9092b69c0cc03` (`Initialize documented technical foundation`). The original commit contains 29 tracked files and all eight required root documents: `AGENTS.md`, `PRODUCT_SPEC.md`, `ARCHITECTURE.md`, `DESIGN_SYSTEM.md`, `FINANCIAL_RULES.md`, `IMPLEMENTATION_PLAN.md`, `PROJECT_STATUS.md`, and `TEST_REPORT.md`.
+- Existing implementation left intact: FastAPI health endpoint, initial Organization/Customer/Contract SQLAlchemy models, Alembic migration `b02151f4a9df`, Next.js scaffold, CSS tokens, Docker Compose configuration, requirements and project directives.
+- Verified predecessor backup `invisible-revenue-foundation.zip`: ZIP integrity valid, 29 committed source files present and byte-for-byte identical to `204196e`, all eight root docs and readable `.git` history present. `git fsck --full` passed on an extracted copy. The predecessor ZIP did not preserve executable file modes on three Alembic template files; no content changed.
+- Follow-up archive `invisible-revenue-foundation-verified.zip` is generated after these report updates and a focused documentation commit. It includes the `.git` history, original commit and the verification reports.
+
+## Security and repository inspection
+- Compared tracked source against the original commit. Initial working tree clean; `git fsck --full` and `git diff --check` passed. No pre-existing uncommitted changes to overwrite.
+- Scanned original archive and tracked repository content for common private-key/token formats and suspicious hard-coded secrets; no matching secret indicators. No real `.env` file, `node_modules`, `.next`, `__pycache__`, `.pytest_cache`, `.venv`, or `.pyc` files in the ZIP.
+- `.env.example` explicitly contains `POSTGRES_PASSWORD=local_dev_only` and a corresponding local example DATABASE_URL. These are demonstrative values, not verified production credentials. They **must not** be used in deployed environments. Automated scanning is not a guarantee that all secrets are absent.
+
+## GitHub persistence blocker
+- Official GitHub connector authenticated as `shifaalnakhlani-eng`, whereas target repository is owned by `salma3dnan` (`https://github.com/salma3dnan/invisible-revenue`).
+- Repository metadata: public, default branch `main`, size 0, permissions `pull: true`, `push: false`, `admin: false`. No authorized GitHub write capability in this session. **Nothing was uploaded or pushed.**
+- Connector lists an installation for `shifaalnakhlani-eng`; owner/repository authorization must be granted through the official GitHub connection by an authorized account, without supplying tokens in chat. Official setup: `https://github.com/apps/chatgpt-codex-connector/installations/select_target`.
+
+## Verification and remaining work
+- Existing FastAPI test passed (1/1) with `python -m pytest -q`.
+- Existing Alembic upgrade ran successfully against a fresh temporary SQLite database. `alembic current` returned `b02151f4a9df (head)`, and SQLite contained `organizations`, `customers`, `contracts`, and `alembic_version`.
+- PostgreSQL migration, Docker, frontend install/build, live-browser verification, real API persistence and all financial detection features remain unverified/not yet implemented.
+- Next authorized action: architect review of preserved foundation and GitHub authorization; do not start the next development phase.
