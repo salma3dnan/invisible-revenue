@@ -448,3 +448,27 @@ Sidebar captions now use ink on beige, measured at 11.20:1. The next
 Chromium run passed all four viewport checks. The small-screen register
 was then refined to keep amounts visible alongside finding titles.
 The final browser run verifies this layout.
+
+## Phase 5 acceptance matrix
+
+Tested implementation `e6ff788c18bb972d497e002f2d59a8f0fb5dabf0` on
+`phase5-design-system`. The reference route is `/design-system`.
+
+| Requirement | Outcome |
+| --- | --- |
+| Visual tokens and identity | Passed. The existing six brand colors and Newsreader / IBM Plex font roles are used with reusable type, spacing, border, surface, elevation, interaction and layout tokens. |
+| Reusable application components | Passed. Shell and section navigation, page header and breadcrumbs, buttons and disclosure actions, labeled search and selection inputs, numeric table and sorting, metrics, indicators, card, evidence metadata, empty/loading/error states, inline validation, modal, drawer and responsive grids are implemented. |
+| Financial presentation | Passed. Five separate textual financial classifications with right-aligned MYR in the register. Demonstration records are identified as synthetic throughout the showcase. |
+| Responsive behavior | Passed in local production Chromium at 1440, 1280, 768 and 390 CSS pixels. No horizontal page overflow. The phone view retained visible numeric amounts. |
+| Accessibility checks | Passed targeted keyboard and browser checks for the skip link, visible focus, focus return, Escape dismissal, accessible names, input error association, filtering, sorting and dialog semantics. Tested normal text color pairs measured at least 4.96:1. Stone on beige originally measured 4.04:1. Sidebar captions now use ink on beige at 11.20:1. |
+| Screenshots | Passed. Genuine local production-build Chromium captures at [desktop 1440×900](docs/design/screenshots/phase5-showcase-1440x900.png) and [mobile 390×844](docs/design/screenshots/phase5-showcase-390x844.png). The files are full-page captures. |
+| Frontend build and type checking | Passed locally with Next.js production build and TypeScript. The showcase is statically generated. |
+| Backend and PostgreSQL | Passed. GitHub ran 28 standard tests, with 12 PostgreSQL-only tests skipped in that step and all 12 passed in the dedicated PostgreSQL step. The 60 expected findings, accepted source fingerprint and monetary controls matched Phase 4. [Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48490383982) |
+| Hosted frontend, Docker and browser | Passed. Next.js production build, TypeScript, live Compose services, desktop/mobile foundation regressions, four-width showcase checks, volume-preserving restart and teardown. [Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48490383982) · [Compose/browser checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48490383981) |
+| Preservation and security | Passed. Git diff showed no backend changes. The showcase uses bundled synthetic examples and makes no financial network requests. |
+| Branch preservation | Passed. Published work on the branch created from the accepted Phase 4 handover. Main, Phase 3 and Phase 4 refs retained their accepted SHAs. |
+| Phase gate | Open. Phase 6 requires explicit architect acceptance. |
+
+The showcase is a component reference. Application integration, screen
+reader testing and a comprehensive WCAG conformance audit are outside
+the completed checks.
