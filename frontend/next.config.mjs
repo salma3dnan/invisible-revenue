@@ -6,6 +6,8 @@ if (internalApiOrigin && internalApiOrigin !== 'http://api:8000') {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // CI captures the authentic foundation page without Next.js development chrome.
+  devIndicators: false,
   async rewrites() {
     if (!internalApiOrigin) return [];
     return [
