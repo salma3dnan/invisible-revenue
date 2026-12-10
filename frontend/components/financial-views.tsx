@@ -269,7 +269,7 @@ export async function EvidenceDossier({ org, owner, query, findingId }: ViewProp
         <p className="fin-help">{observation.evidence.recommended_action}</p>
         <p className="fin-help">Priority {label(observation.priority).toLowerCase()} · {observation.evidence.priority_explanation}</p>
       </div>
-      <aside className="fin-case-review">
+      <aside className="fin-case-review" aria-label="Investigation review">
         <h3>Investigation</h3>
         <dl className="fin-facts">
           <div><dt>Assignee</dt><dd>{data.reviewers.find((person)=>person.id === data.review?.assignee_id)?.email ?? 'Unassigned'}</dd></div>

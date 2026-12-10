@@ -41,7 +41,7 @@ export function Shell({ children, sections, note }: {
 }) {
   return <div className="ds-shell">
     <a className="ds-skip" href="#showcase-main">Skip to content</a>
-    <aside className="ds-sidebar">
+    <aside className="ds-sidebar" aria-label="Workspace navigation">
       <a className="ds-brand" href="/">Invisible Revenue<span>.</span></a>
       <span className="ds-brand-caption">Financial Intelligence Archive</span>
       <nav aria-label="Workspace sections">

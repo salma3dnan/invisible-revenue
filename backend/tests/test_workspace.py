@@ -77,6 +77,9 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     grid = owner.get(root + "/findings", params={"limit": 1}).json()
     assert len(grid["items"]) == 1 and grid["next_offset"] == 1
     assert owner.get(root + "/findings", params={"offset": 1, "limit": 1}).json()["items"] != grid["items"]
+    for literal in ("K0000%03", "K0000_03", "K0000'03"):
+        assert owner.get(root + "/findings", params={"search": literal}).json()["items"] == []
+
 
     frozen_id = owner.post(root + "/reports", json={}).json()["id"]
     frozen_path = root + "/reports/" + frozen_id
@@ -129,14 +132,15 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     }).status_code == 422
 
     day = now().date().isoformat()
+    tomorrow = (now().date() + timedelta(days=1)).isoformat()
     upload("invoices", f"reference,contract_ref,amount,recorded_on,status,currency\nCOR-1,K0000,150,{day},issued,MYR\n".encode())
     upload("invoice_lines", f"reference,invoice_ref,schedule_ref,amount,recorded_on,status,currency\nCOR-L,COR-1,K0000-03,150,{day},issued,MYR\n".encode())
+    upload("invoice_lines", f"reference,invoice_ref,schedule_ref,amount,recorded_on,status,currency\nCOR-L-FUTURE,COR-1,K0000-03,1,{tomorrow},issued,MYR\n".encode())
     action = owner.post(case + "/corrections", json={"description": "Issued a corrective invoice", "invoice_ref": "COR-1"})
     assert action.status_code == 201, action.text
     assert owner.get(root + "/recoveries").json()["verified_amount"] == "0.00"
     upload("payments", f"reference,customer_ref,amount,recorded_on,status,currency\nCOR-P,C0000,150,{day},received,MYR\n".encode())
     upload("payment_allocations", f"reference,payment_ref,invoice_ref,amount,recorded_on,status,currency\nCOR-A,COR-P,COR-1,150,{day},allocated,MYR\n".encode())
-    tomorrow = (now().date() + timedelta(days=1)).isoformat()
     upload("refunds", f"reference,payment_ref,amount,recorded_on,status,currency\nRF-FUTURE,COR-P,150,{tomorrow},posted,MYR\n".encode())
     recovery = {"correction_id": action.json()["id"], "allocation_ref": "COR-A",
                 "attestation": "Matched the received cash to the corrective invoice."}

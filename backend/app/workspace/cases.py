@@ -187,7 +187,7 @@ def correction_invoice(conn, organization_id, case, case_review, reference):
     lines = metadata.tables["invoice_lines"]
     actual = conn.execute(select(lines.c.schedule_ref, lines.c.amount)
                           .where(lines.c.organization_id == organization_id, lines.c.invoice_ref == reference,
-                                 lines.c.status.in_(ISSUED))).all()
+                                 lines.c.status.in_(ISSUED), lines.c.recorded_on <= now().date())).all()
     schedules = {source["reference"] for source in observed["evidence"]["source_references"]
                  if source["table"] == "billing_schedules"}
     if case["subject_table"] == "invoices":

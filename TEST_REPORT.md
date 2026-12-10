@@ -697,3 +697,48 @@ Phase 7 handover `5c889b2d60b0284f55035c977eda66320937c264`.
 | ID | Severity | Component | Reproduction and evidence | Root cause and correction | Retest |
 | --- | --- | --- | --- | --- | --- |
 | QA-01 | High | Recovery verification | Import a corrective invoice, a funded receipt and a posted refund dated tomorrow. Phase 8 returned HTTP 422 for today's verified settlement. | The aggregate checks included future and pre-document source movements. The verification now applies eligible posting windows, including to duplicate-application checks. | SQLite and PostgreSQL workflow tests returned 201 after the fix. The fixture also exercises shared-receipt ambiguity. |
+| QA-02 | High | Frontend build dependencies | npm audit flagged PostCSS 8.4.31 in the resolved Next.js dependency graph. It listed GHSA-qx2v-qp2m-jg93, GHSA-6g55-p6wh-862q, GHSA-fxqj-rqcc-2cmp and GHSA-r28c-9q8g-f849. | The transitive version came from Next.js. The override and committed lockfile resolve PostCSS 8.5.34. Docker and CI now install from that lockfile. | npm audit reported zero advisories after the override. |
+
+### Phase 9 measured workload
+
+`docs/testing/phase9_workload.py` timed the interactive proxy and
+FastAPI API on the Cloud runtime with Python 3.12.14, PostgreSQL 16.16
+in Docker, a two-vCPU cgroup quota and an 8 GiB memory limit. One
+disposable organization imported 64,135 deterministic source rows
+(3,426,249 CSV bytes). The browser QA ran during part of the workload.
+These are observed request times from one run.
+
+| Operation | Measured |
+| --- | --- |
+| Largest individual source import by elapsed time | 11.14 s for service deliveries |
+| Detection | 1.41 s for 60 findings |
+| Contract page at offset 700 / finding page | 15.3 ms / 24.4 ms |
+| Save report | 53.5 ms |
+| Findings CSV / PDF | 21.6 ms / 141.0 ms, 51,093 / 26,876 bytes |
+| Six concurrent findings reads | 180.2 ms wall, all HTTP 200 |
+| Report blocked by a held PostgreSQL organization lock | HTTP 503 after 5.05 s |
+| Report after releasing the lock | HTTP 201 in 83.8 ms |
+
+The workload reproduced the accepted source fingerprint. The
+existing API tests enforce pagination, the 10 MiB decoded file
+limit, report section limits, and repeatable export results.
+Production capacity and scaling depend on the deployment environment.
+
+### Phase 9 dependency and credential checks
+
+`npm audit --json` on the frontend lockfile reported zero advisories
+after the PostCSS override. The Python environment scan used
+`pip freeze` from the installed backend environment and
+`pip-audit --disable-pip --no-deps` against every pinned entry.
+The PyPI advisory scan returned zero known advisories across 33
+entries. The tracked-file check found the example environment file
+and credential migration. A narrow check found no tracked private
+key, GitHub token or AWS access key patterns. These checks are a
+point-in-time result and do not certify deployed secrets or controls.
+
+### Phase 9 follow-up defects
+
+| ID | Severity | Component | Reproduction and evidence | Root cause and correction |
+| --- | --- | --- | --- | --- |
+| QA-03 | Moderate | Dossier accessibility | Axe reported `landmark-unique` on desktop and mobile in the full browser workflow. | Both complementary regions were unnamed. The workspace navigation and investigation review now have distinct accessible names. |
+| QA-04 | High | Corrective invoice verification | Import a valid current invoice and an additional line dated tomorrow. The SQLite regression reproduced HTTP 422 while recording the correction. | Invoice validation summed future lines before they were eligible. The selection now respects the same current-date cutoff as settlement verification. |

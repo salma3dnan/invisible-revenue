@@ -15,6 +15,9 @@ from playwright.sync_api import expect, sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
 from app.phase3_generate import generate
 
+axe_path = os.getenv("PHASE9_AXE_PATH")
+accessibility = []
+
 base = os.getenv("FOUNDATION_BASE_URL", "http://localhost:3000")
 directory = Path("docs/design/screenshots")
 directory.mkdir(parents=True, exist_ok=True)
@@ -27,21 +30,54 @@ with sync_playwright() as playwright, TemporaryDirectory() as fixture_directory:
     page = browser.new_page(viewport={"width": 1440, "height": 1000}, reduced_motion="reduce")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
+
+    def qa_capture(name, viewport="desktop"):
+        if not axe_path:
+            return
+        page.evaluate("document.fonts.ready")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"), (name, viewport)
+        assert page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")
+        page.add_script_tag(path=axe_path)
+        result = page.evaluate("""async () => (await axe.run(document, {
+          runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','best-practice']}
+        })).violations.map(v => ({id:v.id, impact:v.impact,
+          nodes:v.nodes.slice(0, 6).map(n => ({target:n.target, summary:n.failureSummary}))}))""")
+        accessibility.append({"page": name, "viewport": viewport, "violations": result})
+        result_file = Path(os.getenv("PHASE9_AXE_RESULT", "phase9-accessibility.json"))
+        result_file.write_text(json.dumps(accessibility, indent=2))
+        page.screenshot(path=directory / f"phase9-{name}-{viewport}.png", full_page=True, animations="disabled")
+
+    if axe_path:
+        page.goto(base)
+        qa_capture("landing")
+
     page.goto(f"{base}/workspace")
     expect(page).to_have_url(f"{base}/login")
+    qa_capture("login")
     page.get_by_role("link", name="Create an account").click()
     expect(page.get_by_role("heading", name="Create your account")).to_be_visible()
+    qa_capture("registration")
     register = page.get_by_role("button", name="Create account")
     expect(register).to_be_enabled()
     page.get_by_label("Email address").fill(f"synthetic-reviewer-{uuid4().hex[:8]}@example.invalid")
     page.get_by_label("Password").fill(f"Disposable archive fixture {uuid4().hex}")
     register.click()
     expect(page).to_have_url(f"{base}/onboarding")
+    qa_capture("onboarding")
     page.get_by_label("Organization name").fill("North Archive · Synthetic demonstration")
     page.get_by_role("button", name="Create organization").click()
     expect(page.get_by_role("heading", name="Executive overview")).to_be_visible()
     expect(page.get_by_text("No completed detection run")).to_be_visible()
-    workspace = page.url
+    if axe_path:
+        entry_url = page.url
+        page.goto("about:blank")
+        page.goto(entry_url)
+        expect(page.get_by_role("heading", name="Executive overview")).to_be_visible()
+        page.keyboard.press("Tab")
+        expect(page.get_by_role("link", name="Skip to content")).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("main")).to_be_focused()
+    workspace = page.url.split("#")[0]
     org = workspace.rstrip("/").split("/")[-1]
     assert org.isdecimal()
 
@@ -49,6 +85,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as fixture_directory:
         page.evaluate("document.fonts.ready")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
         page.screenshot(path=str(directory / f"phase7-{name}-{viewport}.png"), full_page=True, animations="disabled")
+        qa_capture(name, viewport)
 
     def upload(table, content):
         result = page.request.post(f"{base}/api/financial/{org}/imports", headers={"Origin": base}, data={
@@ -61,6 +98,10 @@ with sync_playwright() as playwright, TemporaryDirectory() as fixture_directory:
     page.get_by_role("link", name="Data imports", exact=True).click()
     expect(page.get_by_role("heading", name="Data imports")).to_be_visible()
     page.get_by_label("Financial source").select_option("customers")
+    if axe_path:
+        page.get_by_label("CSV or Excel file").set_input_files({"name": "invalid.txt", "mimeType": "text/plain", "buffer": b"bad"})
+        page.get_by_role("button", name="Validate file").click()
+        expect(page.get_by_role("alert")).to_be_visible()
     page.get_by_label("CSV or Excel file").set_input_files(str(root / "customers.csv"))
     page.get_by_role("button", name="Validate file").click()
     expect(page.get_by_text("Preview passed. 2 rows can be imported.")).to_be_visible()
@@ -94,6 +135,10 @@ with sync_playwright() as playwright, TemporaryDirectory() as fixture_directory:
     expect(page.get_by_role("heading", name="Revenue Evidence Dossier")).to_be_visible()
     expect(page.get_by_role("navigation", name="Case evidence")).to_be_visible()
     case_url = page.url
+    if axe_path:
+        page.get_by_role("link", name="Compare", exact=True).first.click()
+        expect(page.locator(".fin-document-comparison > article")).to_have_count(2)
+        page.goto(case_url)
     page.get_by_label("Decision reason").fill("Review the service completion and billing terms.")
     with page.expect_response(lambda response: response.url.endswith("/transition") and response.request.method == "POST") as in_review:
         page.get_by_role("button", name="Record decision").click()
@@ -159,6 +204,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as fixture_directory:
     expect(page.get_by_text("MYR 150.00", exact=True).first).to_be_visible()
     report_url = page.url
     page.screenshot(path=directory / "phase8-report-desktop.png", full_page=True)
+    qa_capture("report")
     for name, suffix in (("Executive report PDF", ".pdf"), ("Investigation findings CSV", ".csv")):
         with page.expect_download() as downloaded:
             page.get_by_role("link", name=name, exact=True).click()
@@ -169,16 +215,44 @@ with sync_playwright() as playwright, TemporaryDirectory() as fixture_directory:
         output_dir = os.getenv("PHASE8_PDF_CHECK_DIR")
         if output_dir and suffix == ".pdf":
             saved.save_as(Path(output_dir) / "executive.pdf")
-    for width, height, device in ((768,900,"tablet"), (390,844,"mobile")):
+    for width, height, device in ((1280,900,"laptop"), (768,900,"tablet"), (390,844,"mobile")):
         page.set_viewport_size({"width": width, "height": height})
         page.goto(report_url)
         expect(page.get_by_role("heading", name="Download report")).to_be_visible()
         assert page.locator("body").evaluate("(e) => e.scrollWidth <= window.innerWidth + 2")
         page.screenshot(path=directory / f"phase8-report-{device}.png", full_page=True)
+        qa_capture("report", device)
     page.get_by_role("link", name="Audit history", exact=True).click()
     expect(page.get_by_role("heading", name="Organization activity")).to_be_visible()
     expect(page.get_by_text("Report exported", exact=True)).to_have_count(2)
     page.screenshot(path=directory / "phase8-audit-mobile.png", full_page=True)
+    qa_capture("audit", "mobile")
+    if axe_path:
+        page.get_by_role("link", name="Recovery", exact=True).click()
+        upload("refunds", f"reference,payment_ref,amount,recorded_on,status,currency\nDEMO-RF,DEMO-RC,40.01,{day},posted,MYR\n".encode())
+        page.reload()
+        expect(page.get_by_text(re.compile("Pending.*MYR 40.01"))).to_be_visible()
+        page.get_by_role("button", name="Reconcile this batch").click()
+        expect(page.get_by_text("MYR 109.99", exact=True).first).to_be_visible()
+        qa_capture("reconciliation", "mobile")
+        for screen, name in (("findings","findings"), ("records","records"), ("imports","imports"), ("detection","detection")):
+            page.goto(f"{workspace}/{screen}")
+            qa_capture(name, "mobile")
+        page.locator("summary").filter(has_text="Account").click()
+        page.get_by_role("button", name="Sign out").click()
+        expect(page).to_have_url(f"{base}/login")
+        page.goto(report_url)
+        expect(page).to_have_url(f"{base}/login")
+        assert page.request.get(f"{base}/api/financial/{org}/reports").status == 401
+        qa_capture("login", "mobile")
+        page.goto(base)
+        qa_capture("landing", "mobile")
+        result_file = Path(os.getenv("PHASE9_AXE_RESULT", "phase9-accessibility.json"))
+        result_file.write_text(json.dumps(accessibility, indent=2))
+        violations = [check for check in accessibility if check["violations"]]
+        print("PHASE9_BROWSER=" + json.dumps({"checks":len(accessibility), "violating_pages":len(violations),
+            "refund_myr":"40.01", "net_verified_myr":"109.99", "logout_denial":True}))
+        assert not violations, json.dumps(violations, ensure_ascii=False)
     print("PHASE8_BROWSER=report snapshot, CSV and PDF downloads, audited exports, desktop/tablet/mobile")
     assert not errors, errors
     browser.close()

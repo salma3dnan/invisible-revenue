@@ -439,3 +439,8 @@ future-dated refund incorrectly blocking a currently funded recovery.
 Recovery verification now excludes allocations, credits and refunds
 outside their eligible posting windows. The accepted financial
 fingerprint and control totals are explicit assertions in PostgreSQL CI.
+
+The QA workload imported 64,135 source rows and reproduced the
+accepted fingerprint. Reports recovered after a controlled lock
+timeout. The frontend now uses a committed npm lockfile with the
+patched PostCSS override for CI and Docker.
