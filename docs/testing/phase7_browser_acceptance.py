@@ -150,6 +150,36 @@ with sync_playwright() as playwright, TemporaryDirectory() as fixture_directory:
     page.keyboard.press("Enter")
     expect(page.get_by_role("heading", name="Executive overview")).to_be_visible()
     capture("overview", "mobile")
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    page.get_by_role("link", name="Reports", exact=True).click()
+    expect(page.get_by_role("heading", name="Save a financial report")).to_be_visible()
+    page.screenshot(path=directory / "phase8-report-index-desktop.png", full_page=True)
+    page.get_by_role("button", name="Save report").click()
+    expect(page.get_by_role("heading", name="Current financial report")).to_be_visible()
+    expect(page.get_by_text("MYR 150.00", exact=True).first).to_be_visible()
+    report_url = page.url
+    page.screenshot(path=directory / "phase8-report-desktop.png", full_page=True)
+    for name, suffix in (("Executive report PDF", ".pdf"), ("Investigation findings CSV", ".csv")):
+        with page.expect_download() as downloaded:
+            page.get_by_role("link", name=name, exact=True).click()
+        saved = downloaded.value
+        assert saved.suggested_filename.endswith(suffix)
+        content = saved.path().read_bytes()
+        assert content.startswith(b"%PDF-") if suffix == ".pdf" else b"source_sha256" in content
+        output_dir = os.getenv("PHASE8_PDF_CHECK_DIR")
+        if output_dir and suffix == ".pdf":
+            saved.save_as(Path(output_dir) / "executive.pdf")
+    for width, height, device in ((768,900,"tablet"), (390,844,"mobile")):
+        page.set_viewport_size({"width": width, "height": height})
+        page.goto(report_url)
+        expect(page.get_by_role("heading", name="Download report")).to_be_visible()
+        assert page.locator("body").evaluate("(e) => e.scrollWidth <= window.innerWidth + 2")
+        page.screenshot(path=directory / f"phase8-report-{device}.png", full_page=True)
+    page.get_by_role("link", name="Audit history", exact=True).click()
+    expect(page.get_by_role("heading", name="Organization activity")).to_be_visible()
+    expect(page.get_by_text("Report exported", exact=True)).to_have_count(2)
+    page.screenshot(path=directory / "phase8-audit-mobile.png", full_page=True)
+    print("PHASE8_BROWSER=report snapshot, CSV and PDF downloads, audited exports, desktop/tablet/mobile")
     assert not errors, errors
     browser.close()
 print("PHASE7_BROWSER=" + json.dumps({"imports": "confirmed", "findings": 4, "verified_recovery_myr": "150.00",

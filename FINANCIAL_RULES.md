@@ -279,3 +279,35 @@ Posted credits and settled refunds constrain the available value.
 A recovery uses a whole funded allocation and may not consume an
 allocation twice or exceed the case's remaining confirmed amount.
 Later refunds and reversals require a separate reconciliation workflow.
+
+## Phase 8 reporting and recovery reconciliation
+
+A report stores the selected run's immutable source date, rule version,
+fingerprint and control balances. Historical reports reconstruct
+investigation status from audit events through run completion. Current
+reports freeze decisions, recovery and investigation status at
+generation. A current dossier can pin an earlier evidence observation.
+Confirmation and recovery are organization-level operational measures,
+or case-level for a dossier. They use the explicit decision cutoff
+independently of the selected run's source reporting date.
+
+Positive suspected exposure uses open and in-review observations and
+excludes schedules already claimed by a different run. Report rows
+carry both the observed and included exposure. Outstanding receivables
+and unallocated cash use the selected run's stored controls. Department
+exposure uses recorded contract assignments known at the cutoff.
+Absent or conflicting attribution is labeled Unattributed. Open-case
+age is the number of days from first detection to the decision cutoff.
+
+Current reports reconcile recorded settlements before freezing totals.
+An owner can also run reconciliation from Recovery. A source-marked
+void or reversal of the verified allocation reduces it by its original
+verified amount. Posted refunds linked to a receipt reduce a uniquely
+attributable recovery only to the extent the remaining receipt funds
+fail to cover it. Shared receipt shortfalls, pending refunds,
+ineligible dates or statuses, and later credit evidence can require
+manual reconciliation. The workflow displays those exceptions.
+Adjustments are append-only, bounded by the original settlement, and
+are subtracted from current recovery and historical recovery at their
+recording cutoff. An earlier saved report remains immutable. Source
+records provide documentary evidence and have no independent bank IDs.

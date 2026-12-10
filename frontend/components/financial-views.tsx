@@ -288,6 +288,8 @@ export async function EvidenceDossier({ org, owner, query, findingId }: ViewProp
       <RecoveryRows org={org} rows={data.recoveries} />
     </section>
     <section><h2>Investigation history</h2><Timeline rows={history.items} org={org} />
+      <p><a href={href(`${base(org)}/reports`, {finding: data.case.finding_id, run: observation.run_id})}>
+        Open dossier reporting</a></p>
       {!archiveView && data.events.length === 20 && <a href={href(root, {run:observation.run_id, history:1})}>Browse full history</a>}
       {archiveView && <Pager path={root} values={{run:observation.run_id,history:'1',offset:item(query,'offset')}} next={history.next_offset} />}
     </section>
@@ -298,13 +300,16 @@ function RecoveryRows({ org, rows }: { org: number; rows: Recovery[] }) {
   if (!rows.length) return <Empty>No recovery events are verified.</Empty>;
   return <ul className="fin-record-list">{rows.map((entry) => <li key={entry.id}>
     <a href={`${base(org)}/findings/${entry.finding_id}`}>{entry.allocation_ref} · {entry.settled_on}</a>
-    <span className="fin-money">{money(entry.amount)}</span></li>)}</ul>;
+    <span className="fin-money">{money(entry.net_amount ?? entry.amount)}</span></li>)}</ul>;
 }
 
-export async function RecoveryRegister({ org, query }: ViewProps) {
+export async function RecoveryRegister({ org, query, owner }: ViewProps) {
   const values = selections(query, ['offset']);
   const data = await financial<Page<Recovery> & { confirmed_amount:string; verified_amount:string; remaining_amount:string }>(
     org, href('recoveries', values));
+  const after = typeof query.after === 'string' && /^\d+$/.test(query.after) ? query.after : '0';
+  const reconciliation = await financial<{items:{id:number; allocation_ref:string; status:string; reason?:string; warning?:string;
+    pending_amount:string}[]; next_after:number|null}>(org, href('reconciliation',{after}));
   return <>
     <section><h2>Recovery position</h2><dl className="fin-metrics">
       <div><dt>Confirmed recoverable amount</dt><dd className="fin-money">{money(data.confirmed_amount)}</dd></div>
@@ -314,6 +319,15 @@ export async function RecoveryRegister({ org, query }: ViewProps) {
     <section><h2>Verified settlement register</h2>
       <p className="fin-help">Only reviewed payment allocations against documented corrective invoices appear here.</p>
       <RecoveryRows org={org} rows={data.items} /><Pager path={`${base(org)}/recovery`} values={values} next={data.next_offset} />
+    </section>
+    <section><h2>Settlement reconciliation</h2>
+      {owner && <SubmitForm endpoint={`${api(org)}/reconciliation`} action="Reconcile this batch" success="Settlement evidence reviewed.">
+        <input type="hidden" name="after" value={after} />
+      </SubmitForm>}
+      <ul className="fin-record-list">{reconciliation.items.map(row =>
+        <li key={row.id}><strong>{row.allocation_ref}</strong><span>{label(row.status)} · {label(row.reason ?? row.warning ?? '')}
+          {row.pending_amount !== '0.00' && ` · ${money(row.pending_amount)}`}</span></li>)}</ul>
+      {reconciliation.next_after !== null && <a href={href(`${base(org)}/recovery`,{after:reconciliation.next_after})}>Next reconciliation batch</a>}
     </section>
   </>;
 }

@@ -5,6 +5,7 @@ import sqlalchemy as sa
 from app.detection.schema import detection_findings as findings, detection_observations as observations, detection_runs as runs
 from app.identity_schema import accounts
 from app.workspace.access import ZERO
+from app.workspace.reconciliation import net_amount
 from app.workspace.exposure import confirmed_scopes, schedule_scope
 from app.workspace.schema import events, metadata, recoveries, review
 
@@ -26,7 +27,7 @@ def finding_query(org, run_id, *, confirmed_only=False):
     columns = [
         findings.c.finding_id, findings.c.rule_code, findings.c.subject_table, findings.c.subject_reference,
         status, observations.c.priority, observations.c.classification, observations.c.discrepancy,
-        observations.c.suspected_exposure, observations.c.run_id, observations.c.evidence,
+        observations.c.suspected_exposure, observations.c.expected_amount, observations.c.actual_amount, observations.c.run_id, observations.c.evidence,
         runs.c.reporting_date, runs.c.detected_at, review.c.confirmed_amount, accounts.c.email.label("assignee"),
         priority.label("priority_order"),
     ]
@@ -79,7 +80,7 @@ def overview(conn, org):
             .group_by(current.c.classification).order_by(current.c.classification)).mappings()]
     confirmed = conn.scalar(sa.select(sa.func.coalesce(sa.func.sum(review.c.confirmed_amount), ZERO))
                             .where(review.c.organization_id == org))
-    recovered = conn.scalar(sa.select(sa.func.coalesce(sa.func.sum(recoveries.c.amount), ZERO))
+    recovered = conn.scalar(sa.select(sa.func.coalesce(sa.func.sum(net_amount(org)), ZERO))
                             .where(recoveries.c.organization_id == org))
     open_count = conn.scalar(sa.select(sa.func.count()).select_from(findings).where(
         findings.c.organization_id == org, findings.c.investigation_status.in_(("open", "in_review", "confirmed"))))

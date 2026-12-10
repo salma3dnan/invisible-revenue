@@ -13,6 +13,7 @@ from app.identity import aware, now
 from app.identity_schema import accounts, memberships
 from app.workspace.access import ZERO, audit
 from app.workspace.exposure import register_claim
+from app.workspace.reconciliation import net_amount
 from app.workspace.schema import corrections, events, metadata, recoveries, review
 
 TRANSITIONS = {
@@ -111,7 +112,8 @@ def dossier(conn, organization_id, finding_id, run_id=None):
         .order_by(events.c.id.desc()).limit(20)
     )
     def case_items(table):
-        return [dict(row) for row in conn.execute(select(table).where(
+        columns = (table, net_amount(organization_id)) if table is recoveries else (table,)
+        return [dict(row) for row in conn.execute(select(*columns).where(
             table.c.organization_id == organization_id, table.c.finding_id == finding_id)
             .order_by(table.c.id.desc()).limit(20)).mappings()]
 
@@ -165,7 +167,7 @@ def transition(conn, organization_id, case, actor_id, status, reason, run_id, co
 
 
 def total_recovered(conn, organization_id, finding_id):
-    return conn.scalar(select(func.coalesce(func.sum(recoveries.c.amount), ZERO)).where(
+    return conn.scalar(select(func.coalesce(func.sum(net_amount(organization_id)), ZERO)).where(
         recoveries.c.organization_id == organization_id, recoveries.c.finding_id == finding_id))
 
 

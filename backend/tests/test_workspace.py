@@ -1,5 +1,8 @@
 """Interactive financial workflow against persisted source rows and decisions."""
 import base64
+import csv
+import io
+from decimal import Decimal
 
 from sqlalchemy import select, update
 
@@ -161,6 +164,39 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     assert current["totals"]["verified_recovery"] == "150.00"
     assert current["comparison"]["run_id"] == run.json()["run_id"]
     assert current["totals"]["remaining_recoverable"] == "0.00"
+
+    csv_path = root + "/reports/" + current_id + "/download"
+    file = owner.get(csv_path, params={"kind": "findings", "format": "csv"})
+    assert file.status_code == 200
+    assert file.headers["Cache-Control"] == "private, no-store"
+    rows = list(csv.DictReader(io.StringIO(file.text)))
+    assert sum(Decimal(row["suspected_exposure_myr"]) for row in rows) == Decimal(current["totals"]["suspected_exposure"])
+    assert rows[0]["source_sha256"] == later.json()["source_sha256"]
+    assert owner.get(csv_path, params={"kind": "findings", "format": "csv"}).content == file.content
+    assert outsider.get(f"/workspace/organizations/{other_org}/reports/{current_id}/download",
+                        params={"kind": "findings", "format": "csv"}).status_code == 404
+    for kind in ("executive", "findings", "recovery"):
+        pdf = owner.get(csv_path, params={"kind": kind, "format": "pdf"})
+        assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF-"), pdf.text
+    dossier_id = owner.post(root + "/reports", json={"finding_id": confirmed["finding_id"],
+        "run_id": run.json()["run_id"], "basis": "current"}).json()["id"]
+    assert owner.get(root + "/reports/" + dossier_id + "/download",
+                     params={"kind": "dossier", "format": "pdf"}).content.startswith(b"%PDF-")
+    assert any(event["action"] == "report_exported" for event in owner.get(root + "/audit").json()["items"])
+
+    upload("refunds", f"reference,payment_ref,amount,recorded_on,status,currency\nRF-PENDING,COR-P,30,{day},pending,MYR\n".encode())
+    [pending] = owner.get(root + "/reconciliation").json()["items"]
+    assert pending["status"] == "unresolved" and pending["pending_amount"] == "0.00"
+    upload("refunds", f"reference,payment_ref,amount,recorded_on,status,currency\nRF-POSTED,COR-P,40,{day},posted,MYR\n".encode())
+    [adjusted] = owner.post(root + "/reconciliation", json={}).json()["items"]
+    assert adjusted["status"] == "adjusted" and adjusted["deducted"] == "40.00"
+    [retried] = owner.post(root + "/reconciliation", json={}).json()["items"]
+    assert retried["pending_amount"] == "0.00" and retried["deducted"] == "40.00"
+    assert owner.get(root + "/overview").json()["verified_recovery"] == "110.00"
+    assert owner.get(root + "/reports/" + current_id).json()["totals"]["verified_recovery"] == "150.00"
+    after_refund = owner.post(root + "/reports", json={}).json()["id"]
+    assert owner.get(root + "/reports/" + after_refund).json()["totals"]["verified_recovery"] == "110.00"
+    assert sum(event["action"] == "recovery_adjusted" for event in owner.get(root + "/audit").json()["items"]) == 1
 
     execute = api.execute_detection
 

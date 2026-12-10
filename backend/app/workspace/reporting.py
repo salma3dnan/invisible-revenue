@@ -6,7 +6,7 @@ from fastapi import HTTPException
 
 from app.detection.schema import detection_findings as findings, detection_runs as runs
 from app.identity import aware
-from app.workspace import queries
+from app.workspace import queries, reconciliation
 from app.workspace.access import ZERO
 from app.workspace.exposure import schedule_scope
 from app.workspace.schema import events, exposure_scopes, metadata, recoveries, review
@@ -55,9 +55,30 @@ def source_projection(conn, org, cutoff):
     return {"outcomes": dict(totals), "latest_accepted_at": freshest}
 
 
-def report(conn, org, name, *, run_id, comparison_id, finding_id, created):
-    historical = run_id is not None
-    run = selected_run(conn, org, run_id) if historical else queries.latest_run(conn, org)
+def department_names(conn, org, cutoff, observations):
+    links = metadata.tables["contract_departments"]
+    departments = metadata.tables["department_profiles"]
+    names = {}
+    for source in ("billing_schedules", "invoices"):
+        table = metadata.tables[source]
+        refs = {ref["reference"] for row in observations for ref in row["evidence"]["source_references"]
+                if ref["table"] == source}
+        refs = sorted(refs)
+        for first in range(0, len(refs), 500):
+            names.update({(source, ref): name for ref, name in conn.execute(
+                sa.select(table.c.reference, departments.c.name)
+                .join_from(table, links, (table.c.organization_id == links.c.organization_id)
+                           & (table.c.contract_ref == links.c.contract_ref))
+                .join(departments, (links.c.organization_id == departments.c.organization_id)
+                      & (links.c.department_ref == departments.c.department_ref))
+                .where(table.c.organization_id == org, links.c.assigned_at <= cutoff,
+                       departments.c.created_at <= cutoff, table.c.reference.in_(refs[first:first+500])))})
+    return names
+
+
+def report(conn, org, name, *, run_id, comparison_id, finding_id, created, basis):
+    historical = run_id is not None and basis != "current"
+    run = selected_run(conn, org, run_id) if run_id else queries.latest_run(conn, org)
     comparison = selected_run(conn, org, comparison_id) if comparison_id else None
     cutoff = aware(run["detected_at"]) if historical else created
     scope = (review.c.organization_id == org, review.c.confirmed_at <= cutoff)
@@ -68,7 +89,7 @@ def report(conn, org, name, *, run_id, comparison_id, finding_id, created):
     confirmed = bounded(conn, confirm_query.order_by(review.c.finding_id))
     claims = dict(conn.execute(sa.select(exposure_scopes.c.schedule_ref, review.c.confirmed_run_id)
                                .join_from(exposure_scopes, review).where(*scope)).all())
-    recovery_query = sa.select(recoveries).join_from(recoveries, review,
+    recovery_query = sa.select(recoveries, reconciliation.net_amount(org, cutoff)).join_from(recoveries, review,
         (recoveries.c.organization_id == review.c.organization_id) & (recoveries.c.finding_id == review.c.finding_id)
     ).where(*scope, recoveries.c.verified_at <= cutoff)
     if finding_id:
@@ -77,6 +98,7 @@ def report(conn, org, name, *, run_id, comparison_id, finding_id, created):
     findings_rows = []
     groups = {key: Counter() for key in ("module", "classification", "priority", "status")}
     departments = defaultdict(lambda: ZERO)
+    ages = Counter()
     if run:
         projection = queries.finding_query(org, run["run_id"])
         status = sa.func.coalesce(case_status(org, cutoff), "open") if historical else findings.c.investigation_status
@@ -85,6 +107,7 @@ def report(conn, org, name, *, run_id, comparison_id, finding_id, created):
         if finding_id:
             source = source.where(projection.c.finding_id == finding_id)
         findings_rows = bounded(conn, source.order_by(projection.c.finding_id))
+        names = department_names(conn, org, cutoff, findings_rows)
         for row in findings_rows:
             scope_refs = schedule_scope(row["subject_table"], row["subject_reference"], row["evidence"])
             original = row["suspected_exposure"]
@@ -96,15 +119,24 @@ def report(conn, org, name, *, run_id, comparison_id, finding_id, created):
             for key in ("investigation_status", "confirmed_amount", "assignee", "priority_order"):
                 row.pop(key, None)
             evidence = row["evidence"]
-            department = evidence.get("calculation_inputs", {}).get("department") or "Unattributed"
-            row["department"] = str(department)
+            assigned = {names[(ref["table"], ref["reference"])] for ref in evidence["source_references"]
+                        if (ref["table"], ref["reference"]) in names}
+            row["department"] = next(iter(assigned)) if len(assigned) == 1 else "Unattributed"
+            if row["status"] in OPEN:
+                age = row["age_days"]
+                ages["0–30 days" if age <= 30 else "31–60 days" if age <= 60 else "61+ days"] += 1
             departments[row["department"]] += row["report_exposure"]
             for key in groups:
                 groups[key][row[key]] += 1
     if finding_id and not findings_rows:
         raise HTTPException(404, "Investigation observation not found in the selected run.")
     total_confirmed = sum((row["confirmed_amount"] for row in confirmed), ZERO)
-    verified = sum((row["amount"] for row in settlements), ZERO)
+    gross = sum((row["amount"] for row in settlements), ZERO)
+    verified = sum((row["net_amount"] for row in settlements), ZERO)
+    history = queries.activity_query(org, finding_id).where(events.c.occurred_at <= cutoff)
+    if not finding_id:
+        history = history.where(events.c.action.in_(("recovery_verified", "recovery_adjusted", "detection_completed",
+                                                   "detection_failed", "import_accepted", "import_rejected")))
     control = run["summary"] if run else {}
     variances = control.get("variances_by_classification", {})
     return {
@@ -116,6 +148,7 @@ def report(conn, org, name, *, run_id, comparison_id, finding_id, created):
             "suspected_exposure": sum((row["report_exposure"] for row in findings_rows), ZERO),
             "confirmed_exposure": total_confirmed, "verified_recovery": verified,
             "remaining_recoverable": total_confirmed - verified,
+            "verified_gross": gross, "recovery_adjustments": gross - verified,
             "outstanding_receivables": None if not run or finding_id else control["outstanding_receivables"],
             "unallocated_cash": None if not run or finding_id else variances.get("unallocated_cash", "0.00"),
             "payment_reconciliation_exceptions": sum(
@@ -124,7 +157,7 @@ def report(conn, org, name, *, run_id, comparison_id, finding_id, created):
             "open_investigations_in_run": sum(row["status"] in OPEN for row in findings_rows),
         },
         "groups": {key: dict(counts) for key, counts in groups.items()},
-        "department_exposure": dict(departments),
+        "department_exposure": dict(departments), "investigation_aging": dict(ages),
         "findings": findings_rows, "confirmations": confirmed, "settlements": settlements,
-        "import_quality": source_projection(conn, org, cutoff),
+        "import_quality": source_projection(conn, org, cutoff), "audit": bounded(conn, history),
     }

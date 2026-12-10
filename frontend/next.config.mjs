@@ -22,7 +22,9 @@ const nextConfig = {
     return [
       { source: '/api/health', destination: api + '/health' },
       { source: '/api/ready', destination: api + '/health/ready' },
-      { source: '/api/financial/:org(\\d+)/:operation(overview|findings|recoveries|runs|records|imports)', destination: api + '/workspace/organizations/:org/:operation' },
+      { source: '/api/financial/:org(\\d+)/:operation(overview|findings|recoveries|runs|records|imports|reports|audit|reconciliation)', destination: api + '/workspace/organizations/:org/:operation' },
+      { source: '/api/financial/:org(\\d+)/reports/:report([0-9a-f]{32})', destination: api + '/workspace/organizations/:org/reports/:report' },
+      { source: '/api/financial/:org(\\d+)/reports/:report([0-9a-f]{32})/download', destination: api + '/workspace/organizations/:org/reports/:report/download' },
       { source: '/api/financial/:org(\\d+)/findings/:finding([0-9a-f]{64})/:operation(history|transition|assignment|notes|evidence-review|corrections|recoveries)', destination: api + '/workspace/organizations/:org/findings/:finding/:operation' },
       { source: '/api/financial/:org(\\d+)/findings/:finding([0-9a-f]{64})', destination: api + '/workspace/organizations/:org/findings/:finding' },
       { source: '/api/financial/:org(\\d+)/records/:operation(document|related)', destination: api + '/workspace/organizations/:org/records/:operation' },

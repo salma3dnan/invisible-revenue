@@ -61,3 +61,5 @@
   .fin-executive,.fin-dossier,.fin-document-comparison,.fin-paired { grid-template-columns:minmax(0,1fr); }
   .fin-timeline > li { grid-template-columns:1fr; gap:.35rem; }
 }
+
+.fin-download { margin-inline-start: 1rem; }

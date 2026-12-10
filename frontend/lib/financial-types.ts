@@ -15,7 +15,7 @@ export type Run = {
 export type Activity = { id: number; finding_id?: string; action: string; occurred_at: string;
   email: string; detail: RecordData };
 export type Correction = { id: number; invoice_ref: string | null; description: string };
-export type Recovery = { id: number; finding_id: string; amount: string; allocation_ref: string; settled_on: string; verified_at: string };
+export type Recovery = { id: number; finding_id: string; amount: string; net_amount: string; allocation_ref: string; settled_on: string; verified_at: string };
 export type Dossier = {
   case: Pick<Finding, 'finding_id' | 'rule_code' | 'subject_reference' | 'subject_table' | 'investigation_status'>;
   related: { contract: RecordData | null; customer: RecordData | null; department: string | null };

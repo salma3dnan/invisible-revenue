@@ -12,6 +12,7 @@ from uuid import uuid4
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, Path, Query, Request
 from fastapi.encoders import jsonable_encoder
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
@@ -24,7 +25,7 @@ from app.identity_schema import memberships
 from app.phase3_import import SUPPORTED_SOURCES, _import_file
 from app.phase3_ingest import MAX_BYTES, SourceValidationError
 from app.phase3_quality import _balance_control
-from app.workspace import cases, queries, reporting
+from app.workspace import cases, queries, reporting, report_exports, reconciliation
 from app.workspace.access import ZERO, audit, require_member
 from app.workspace.reporting_schema import reports
 from app.workspace.schema import corrections, events, metadata, recoveries, review
@@ -106,8 +107,11 @@ def lock_organization(conn, org):
 
 
 @contextmanager
-def scoped(request, org, *, write=False):
+def scoped(request, org, *, write=False, reporting_request=False):
     with get_engine().begin() as conn:
+        if reporting_request and conn.dialect.name == "postgresql":
+            conn.exec_driver_sql("SET LOCAL lock_timeout = '5s'")
+            conn.exec_driver_sql("SET LOCAL statement_timeout = '20s'")
         if write:
             lock_organization(conn, org)
         actor = require_member(conn, request, org, write=write)
@@ -239,10 +243,10 @@ def recover(request: Request, org: OrganizationID, finding_id: Hash, data: Recov
 @router.get("/recoveries")
 def recovery_register(request: Request, org: OrganizationID, offset: Offset = 0, limit: Limit = 25):
     with scoped(request, org) as (conn, _):
-        history = sa.select(recoveries).where(recoveries.c.organization_id == org).order_by(recoveries.c.id.desc())
+        history = sa.select(recoveries, reconciliation.net_amount(org)).where(recoveries.c.organization_id == org).order_by(recoveries.c.id.desc())
         confirmed = conn.scalar(sa.select(sa.func.coalesce(sa.func.sum(review.c.confirmed_amount), ZERO))
                                 .where(review.c.organization_id == org))
-        verified = conn.scalar(sa.select(sa.func.coalesce(sa.func.sum(recoveries.c.amount), ZERO))
+        verified = conn.scalar(sa.select(sa.func.coalesce(sa.func.sum(reconciliation.net_amount(org)), ZERO))
                                .where(recoveries.c.organization_id == org))
         return wire({**queries.page(conn, history, offset, limit), "confirmed_amount": confirmed,
                      "verified_amount": verified, "remaining_amount": confirmed - verified})
@@ -403,6 +407,7 @@ ReportID = Annotated[str, Path(pattern=r"^[a-f0-9]{32}$")]
 
 
 class ReportInput(Input):
+    basis: Literal["current", "historical"] | None = None
     run_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     comparison_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     finding_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
@@ -413,15 +418,28 @@ def report_payload(conn, org, report_id):
         reports.c.organization_id == org, reports.c.id == report_id))
     if result is None:
         raise HTTPException(404, "Report not found.")
+    result.setdefault("audit", [])
     return result
 
 
 @router.post("/reports", status_code=201)
 def create_report(request: Request, org: OrganizationID, data: ReportInput):
-    with scoped(request, org, write=True) as (conn, actor):
+    with scoped(request, org, write=True, reporting_request=True) as (conn, actor):
+        exceptions = []
+        if not data.run_id or data.basis == "current":
+            after = 0
+            for _ in range(reporting.MAX_ROWS // reconciliation.BATCH_LIMIT):
+                batch = reconciliation.review_batch(conn, org, after=after, actor=actor["id"])
+                exceptions.extend(row for row in batch["items"] if row["status"] == "unresolved" or "warning" in row)
+                after = batch["next_after"]
+                if after is None:
+                    break
+            else:
+                raise HTTPException(413, "Too many settlements to reconcile in one report.")
         created = now()
         name = conn.scalar(sa.select(organizations.c.name).where(organizations.c.id == org))
         payload = wire(reporting.report(conn, org, name, **data.model_dump(), created=created))
+        payload["recovery_exceptions"] = wire(exceptions)
         if len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > reporting.MAX_BYTES:
             raise HTTPException(413, "The report exceeds the size limit. Select a smaller scope.")
         report_id = uuid4().hex
@@ -434,7 +452,7 @@ def create_report(request: Request, org: OrganizationID, data: ReportInput):
 
 @router.get("/reports")
 def report_index(request: Request, org: OrganizationID, offset: Offset = 0, limit: Limit = 25):
-    with scoped(request, org) as (conn, _):
+    with scoped(request, org, reporting_request=True) as (conn, _):
         statement = sa.select(reports.c.id, reports.c.created_at,
                               reports.c.payload["basis"].as_string().label("basis"),
                               reports.c.payload["scope"].as_string().label("scope")).where(
@@ -444,11 +462,11 @@ def report_index(request: Request, org: OrganizationID, offset: Offset = 0, limi
 
 @router.get("/reports/{report_id}")
 def read_report(request: Request, org: OrganizationID, report_id: ReportID,
-                section: Literal["findings", "confirmations", "settlements"] = "findings",
+                section: Literal["findings", "confirmations", "settlements", "audit"] = "findings",
                 offset: Offset = 0, limit: Limit = 25):
-    with scoped(request, org) as (conn, _):
+    with scoped(request, org, reporting_request=True) as (conn, _):
         payload = report_payload(conn, org, report_id)
-        sections = {key: payload.pop(key) for key in ("findings", "confirmations", "settlements")}
+        sections = {key: payload.pop(key) for key in ("findings", "confirmations", "settlements", "audit")}
         rows = sections[section]
         return {**payload, "counts": {key: len(value) for key, value in sections.items()},
                 "items": rows[offset:offset+limit],
@@ -457,5 +475,41 @@ def read_report(request: Request, org: OrganizationID, report_id: ReportID,
 
 @router.get("/audit")
 def workspace_audit(request: Request, org: OrganizationID, offset: Offset = 0, limit: Limit = 25):
-    with scoped(request, org) as (conn, _):
+    with scoped(request, org, reporting_request=True) as (conn, _):
         return wire(queries.page(conn, queries.activity_query(org), offset, limit))
+
+
+@router.get("/reports/{report_id}/download")
+def download_report(request: Request, org: OrganizationID, report_id: ReportID,
+                    format: Literal["csv", "pdf"],
+                    kind: Literal["executive", "findings", "dossier", "recovery"]):
+    with scoped(request, org, reporting_request=True) as (conn, actor):
+        payload = report_payload(conn, org, report_id)
+        if (kind == "dossier") != (payload["scope"] == "dossier"):
+            raise HTTPException(422, "Choose an export that matches the report scope.")
+        render = report_exports.render_csv if format == "csv" else report_exports.render_pdf
+        content = render(payload, kind)
+        if len(content) > 10 * 1024 * 1024:
+            raise HTTPException(413, "The export exceeds the file size limit.")
+        audit(conn, org, actor["id"], "report_exported", {"report_id": report_id, "format": format, "kind": kind})
+    media_type = "text/csv" if format == "csv" else "application/pdf"
+    return Response(content, media_type=media_type, headers={
+        "Content-Disposition": f'attachment; filename="invisible-revenue-{kind}-{report_id}.{format}"',
+        "X-Content-Type-Options": "nosniff",
+    })
+
+
+class ReconcileInput(Input):
+    after: int = Field(default=0, ge=0, le=2147483647)
+
+
+@router.get("/reconciliation")
+def reconciliation_preview(request: Request, org: OrganizationID, after: Annotated[int, Query(ge=0, le=2147483647)] = 0):
+    with scoped(request, org, reporting_request=True) as (conn, _):
+        return wire(reconciliation.review_batch(conn, org, after=after))
+
+
+@router.post("/reconciliation")
+def reconcile_recovery(request: Request, org: OrganizationID, data: ReconcileInput):
+    with scoped(request, org, write=True, reporting_request=True) as (conn, actor):
+        return wire(reconciliation.review_batch(conn, org, after=data.after, actor=actor["id"]))

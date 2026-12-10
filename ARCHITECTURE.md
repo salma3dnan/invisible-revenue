@@ -509,3 +509,16 @@ selected detection run, an explicit operational cutoff, and exportable
 source references. Subsequent reads and exports use that payload.
 Historical projections use recorded decisions through the detection
 completion time. Current projections freeze decisions at creation.
+
+The organization report endpoints provide paged lists, a saved report
+with paged evidence sections, and attachment downloads generated from
+the immutable payload. Reports cap a section at 2,000 records, the
+snapshot at 5 MiB and exports at 10 MiB. PostgreSQL report transactions
+use bounded statement and lock waits. Report creation and recovery
+reconciliation require owners. Members can read and download saved
+reports. Export audit entries record the downloading actor and report.
+
+Migration `a81a0f1d0002` adds the recovery adjustment ledger. The
+organization lock serializes adjustment recording and report
+snapshots. Separate historical cutoffs preserve gross settlement
+evidence while accounting for adjustments actually recorded by that time.

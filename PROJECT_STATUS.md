@@ -402,3 +402,12 @@ Phase 8 branches from accepted Phase 7 handover `5c889b2`.
 Migration `a81a0f1d0001` adds saved reports with tenant-scoped reads,
 explicit reporting and decision cutoffs, and paged supporting records.
 Exports, recovery reconciliation and browser integration are in progress.
+
+### Phase 8 reporting and reconciliation checkpoint
+
+The Reports and Audit history workspace routes now use persisted data.
+Reports have scoped CSV and PDF downloads, and export audit events
+record the actor and selected report. Migration `a81a0f1d0002` adds
+append-only recovery adjustments. Current reports reconcile supported
+source reversals before capture and show ambiguous evidence for review.
+Final hosted regression and screenshot verification are in progress.

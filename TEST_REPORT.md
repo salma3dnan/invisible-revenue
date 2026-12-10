@@ -641,3 +641,14 @@ The workspace lifecycle passed on SQLite and PostgreSQL. A saved report
 stayed unchanged after later decisions and settlement. A newly captured
 historical report reproduced the original totals. The test also covered
 current recovery totals, run comparison, pagination and tenant denial.
+
+### Phase 8 reports, exports and recovery checkpoint
+
+The SQLite and PostgreSQL lifecycle verified CSV totals against
+saved report totals, PDF generation for all four document types,
+repeated exports, cross-tenant denial and export audit evidence.
+A pending refund remained unresolved. A posted MYR 40.00 refund
+reduced current verified recovery from MYR 150.00 to MYR 110.00.
+Repeating reconciliation made no duplicate adjustment. The
+previously saved report still shows MYR 150.00 in verified recovery.
+Spreadsheet formula protection passed eight focused checks.

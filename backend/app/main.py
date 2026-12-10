@@ -1,5 +1,7 @@
 """Invisible Revenue application entry point."""
 
+import logging
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -36,6 +38,13 @@ async def private_identity_responses(request: Request, call_next):
 async def safe_validation_error(request: Request, error: RequestValidationError):
     # FastAPI's default validation response can echo submitted credentials.
     return JSONResponse(status_code=422, content={"detail": "Check the submitted fields and try again."})
+
+
+@app.exception_handler(SQLAlchemyError)
+async def safe_database_error(request: Request, error: SQLAlchemyError):
+    logging.getLogger(__name__).warning("Database request failed (%s)", type(error).__name__)
+    return JSONResponse(status_code=503, content={"detail": "The financial database is temporarily unavailable."},
+                        headers={"Cache-Control": "private, no-store"})
 
 
 @app.get("/health", tags=["health"])

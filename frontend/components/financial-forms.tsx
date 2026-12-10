@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Button, Field } from './archive';
 import { label, type Page, type RecordData } from '../lib/financial-types';
 
-type Result = { accepted?: number; duplicate?: boolean; dry_run?: boolean; reused?: boolean; run_id?: string };
+type Result = { id?: string; accepted?: number; duplicate?: boolean; dry_run?: boolean; reused?: boolean; run_id?: string };
 type Failure = { detail?: string | { message: string; reference?: string; errors?: {row: number; code: string}[] } };
 
 async function post(path: string, payload: object): Promise<Result> {
@@ -46,10 +46,10 @@ export function MutationFeedback() {
   return message ? <p role="status" className="fin-success">{message}</p> : null;
 }
 
-const numericFields = new Set(['assignee_id', 'correction_id', 'fallback_billing_grace_days', 'payment_grace_days', 'discount_limit_bps']);
+const numericFields = new Set(['after', 'assignee_id', 'correction_id', 'fallback_billing_grace_days', 'payment_grace_days', 'discount_limit_bps']);
 
-export function SubmitForm({ endpoint, action, children, success = 'Saved.' }: {
-  endpoint: string; action: string; children: ReactNode; success?: string;
+export function SubmitForm({ endpoint, action, children, success = 'Saved.', resultPath }: {
+  endpoint: string; action: string; children: ReactNode; success?: string; resultPath?: string;
 }) {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -64,6 +64,7 @@ export function SubmitForm({ endpoint, action, children, success = 'Saved.' }: {
       [key, value === '' ? null : numericFields.has(key) ? Number(value) : value]));
     try {
       const result = await post(endpoint, values);
+      if (resultPath && result.id) { window.location.assign(resultPath + encodeURIComponent(result.id)); return; }
       refreshWithFeedback(result.reused ? 'The identical detection run was reused.' : success);
     } catch (error) {
       setFailure(error as Failure);
