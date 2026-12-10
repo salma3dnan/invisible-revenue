@@ -349,3 +349,12 @@ Phase 6 was accepted at `9b0b14f`. Phase 7 branches from that handover.
 The authenticated financial workspace API, investigation and settlement
 models, and migration `a71a0f1d0001` are implemented. Frontend
 integration and final browser and hosted regression verification follow.
+
+## Phase 7 workspace checkpoint
+
+The API checkpoint `526ce8b9be4de3d8acdd412f046caeac383b8d98` passed
+GitHub Foundation checks. All seven financial sections now use persisted
+API data and the Phase 5 design system. Local Chromium completed import
+preview and confirmation, deterministic detection, dossier review,
+corrective invoice and verified settlement. The current branch includes
+the full browser workflow for hosted Compose testing.

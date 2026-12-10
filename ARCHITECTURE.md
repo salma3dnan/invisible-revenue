@@ -468,3 +468,26 @@ Verified recovery requires an issued corrective invoice for the case
 schedule, a received payment for its customer, and a valid funded
 allocation. Allocations and corrective invoices cannot be reused
 across cases. Confirmed and verified amounts come from separate records.
+
+### Interactive financial contracts
+
+| Resource under the organization root | Operations |
+| --- | --- |
+| `overview` | Current reporting run, explicit cash/exposure buckets, case priorities, import freshness and actor-attributed activity |
+| `findings`, `findings/{id}`, `findings/{id}/history` | Filtered register, current review aligned with selected immutable observation, and paginated audit history |
+| `findings/{id}/{transition,assignment,notes,evidence-review,corrections,recoveries}` | Owner-only mutations. Confirmation checks the latest case observation and its exposure. Settlement attestation links persisted receipt, allocation and corrective invoice. |
+| `recoveries` | Verified event register, confirmed and remaining amounts |
+| `records`, `records/document`, `records/related` | Scoped customer, contract and evidence reads and related records |
+| `imports`, `imports/errors`, `imports/quality` | Import history, failed-row evidence, reconciliation controls, dry-run and confirmation. Upload JSON contains source table, filename, base64 file, optional source-to-target mapping and explicit confirmation. The decoded file limit is 10 MiB. |
+| `runs` | Completed deterministic runs and rule catalog. Owner execution takes reporting date, both grace periods, discount basis points and minimum variance. An identical run reuses its saved result. |
+
+Amounts cross the API boundary as decimal strings. Browser mutations use
+the existing same-origin JSON checks and authenticated session cookie.
+The browser never receives operator credentials. Read histories use
+bounded pages. Dossier shortcuts show at most 20 recent items per list.
+
+Recovery is verified from imported source records available at review
+time. The phase provides no independent bank connector or reversal
+workflow. A received payment must be traced to a funded allocation on a
+distinct, case-linked corrective invoice. An existing claim or
+unreconciled receipt, invoice or possible duplicate is rejected.

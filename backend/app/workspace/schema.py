@@ -1,8 +1,12 @@
 """Interactive case, corrective invoice and settlement records."""
 import sqlalchemy as sa
 
-from app.detection.schema import metadata
+from app.detection.schema import detection_runs, metadata
 from app import identity_schema
+
+
+sa.Index("ix_detection_runs_org_detected", detection_runs.c.organization_id,
+         detection_runs.c.detected_at, detection_runs.c.run_id)
 
 
 def finding_fk():

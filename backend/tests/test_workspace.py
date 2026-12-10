@@ -102,8 +102,18 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     assert result.json()["verified_amount"] == "150.00"
     assert owner.post(case + "/recoveries", json=recovery).status_code == 409
     assert owner.get(root + "/overview").json()["verified_recovery"] == "150.00"
+    upload("invoices", f"reference,contract_ref,amount,recorded_on,status,currency\nCOR-2,K0000,1,{day},issued,MYR\n".encode())
+    upload("invoice_lines", f"reference,invoice_ref,schedule_ref,amount,recorded_on,status,currency\nCOR-L2,COR-2,K0000-03,1,{day},issued,MYR\n".encode())
+    action_two = owner.post(case + "/corrections", json={"description": "New billing record", "invoice_ref": "COR-2"})
+    assert action_two.status_code == 201
+    upload("payments", f"reference,customer_ref,amount,recorded_on,status,currency\nCOR-P2,C0000,1,{day},received,MYR\n".encode())
+    upload("payment_allocations", f"reference,payment_ref,invoice_ref,amount,recorded_on,status,currency\nCOR-A2,COR-P2,COR-2,1,{day},allocated,MYR\n".encode())
+    excessive = owner.post(case + "/recoveries", json={**recovery, "correction_id": action_two.json()["id"],
+                                                        "allocation_ref": "COR-A2"})
+    assert excessive.status_code == 422 and "remaining confirmed amount" in excessive.text
+    assert owner.get(root + "/overview").json()["verified_recovery"] == "150.00"
     history = owner.get(case + "/history").json()["items"]
-    assert history[0]["action"] == "recovery_verified"
+    assert sum(event["action"] == "recovery_verified" for event in history) == 1
     assert owner.post(case + "/transition", json={"status": "closed", "reason": "Received corrective cash."}).status_code == 200
     newer = owner.post(root + "/runs", json={"as_of": "2025-12-31", "payment_grace_days": 31}).json()
     assert newer["run_id"] != run.json()["run_id"]

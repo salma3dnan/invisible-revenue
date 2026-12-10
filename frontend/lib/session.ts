@@ -5,12 +5,16 @@ import { redirect } from 'next/navigation';
 export type Organization = { id: number; name: string; role: 'owner' | 'member' };
 type Session = { email: string; organizations: Organization[] };
 
-export async function readSession(): Promise<Session | null> {
+export async function sessionCookie(): Promise<string> {
   const jar = await cookies();
-  const cookie = ['__Host-ir_session', 'ir_session']
+  return ['__Host-ir_session', 'ir_session']
     .map((name) => jar.get(name))
     .filter((item) => item && /^[a-f0-9]{64}$/.test(item.value))
     .map((item) => `${item!.name}=${item!.value}`).join('; ');
+}
+
+export async function readSession(): Promise<Session | null> {
+  const cookie = await sessionCookie();
   if (!cookie) return null;
   const result = await fetch(`${process.env.INTERNAL_API_ORIGIN ?? 'http://127.0.0.1:8000'}/identity/session`, {
     headers: { cookie }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000),

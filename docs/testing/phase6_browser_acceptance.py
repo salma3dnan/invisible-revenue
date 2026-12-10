@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 from uuid import uuid4
 
@@ -59,16 +60,19 @@ with sync_playwright() as playwright:
         expect(page.locator("form").get_by_role("alert")).to_be_visible()
         page.get_by_label("Organization name").fill("North Archive Demo")
         page.get_by_role("button", name="Create organization").click()
-        expect(page).to_have_url(f"{base}/workspace")
-        expect(page.get_by_role("heading", name="North Archive Demo")).to_be_visible()
-        expect(page.get_by_text("Unavailable · Phase 7")).to_have_count(5)
+        expect(page).to_have_url(re.compile(re.escape(base) + r"/workspace/[0-9]+$"))
+        expect(page.get_by_role("heading", name="Executive overview")).to_be_visible()
+        expect(page.get_by_text("North Archive Demo · Owner")).to_be_visible()
+        expect(page.get_by_text("No completed detection run")).to_be_visible()
+        workspace_url = page.url
         page.keyboard.press("Tab")
-        page.get_by_role("link", name="Financial workflows").focus()
-        assert page.get_by_role("link", name="Financial workflows").evaluate(
+        page.get_by_role("link", name="Findings register").focus()
+        assert page.get_by_role("link", name="Findings register").evaluate(
             "e => getComputedStyle(e).outlineStyle !== 'none'")
         page.keyboard.press("Enter")
-        expect(page).to_have_url(f"{base}/workspace#workflows")
-        page.goto(f"{base}/workspace")
+        expect(page).to_have_url(re.compile(re.escape(base) + r"/workspace/[0-9]+/findings$"))
+        page.goto(workspace_url)
+        expect(page.get_by_role("heading", name="Executive overview")).to_be_visible()
         capture(page, "workspace", width, height)
         assert "no-store" in page.request.get(f"{base}/workspace").headers["cache-control"]
         cookies = context.cookies()
@@ -86,8 +90,9 @@ with sync_playwright() as playwright:
         with page.expect_response(lambda response: response.url.endswith("/api/account/login") and response.request.method == "POST") as login:
             sign_in.click()
         assert login.value.status == 200, f"Sign-in returned HTTP {login.value.status}"
-        expect(page).to_have_url(f"{base}/workspace")
-        expect(page.get_by_role("heading", name="North Archive Demo")).to_be_visible()
+        expect(page).to_have_url(re.compile(re.escape(base) + r"/workspace/[0-9]+$"))
+        expect(page.get_by_role("heading", name="Executive overview")).to_be_visible()
+        expect(page.get_by_text("North Archive Demo · Owner")).to_be_visible()
         assert not errors, errors
         results.append({"viewport": f"{width}x{height}", "protected_login_onboarding_logout": "pass"})
         context.close()

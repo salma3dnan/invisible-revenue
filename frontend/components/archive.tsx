@@ -37,7 +37,7 @@ export function Button({ variant = 'secondary', className = '', ...props }:
 }
 
 export function Shell({ children, sections, note }: {
-  children: ReactNode; sections: readonly { href: string; label: string }[]; note?: string;
+  children: ReactNode; sections: readonly { href: string; label: string; current?: boolean }[]; note?: string;
 }) {
   return <div className="ds-shell">
     <a className="ds-skip" href="#showcase-main">Skip to content</a>
@@ -45,7 +45,7 @@ export function Shell({ children, sections, note }: {
       <a className="ds-brand" href="/">Invisible Revenue<span>.</span></a>
       <span className="ds-brand-caption">Financial Intelligence Archive</span>
       <nav aria-label="Workspace sections">
-        {sections.map(({ href, label }) => <a href={href} key={href}>{label}</a>)}
+        {sections.map(({ href, label, current }) => <a href={href} key={href} aria-current={current ? "page" : undefined}>{label}</a>)}
       </nav>
       {note && <p className="ds-sidebar-note">{note}</p>}
     </aside>

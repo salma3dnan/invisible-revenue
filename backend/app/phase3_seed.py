@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from sqlalchemy import delete, insert, select, text
 
 from app.db import get_engine
-from app.detection.schema import metadata
+from app.workspace.schema import metadata
 from app.phase3_generate import generate
 from app.phase3_import import import_file
 from app.phase3_schema import demo_tenants
@@ -68,7 +68,7 @@ def reset_demo(engine, organization_id):
         org = metadata.tables["organizations"]
         conn.scalar(select(org.c.id).where(org.c.id == organization_id).with_for_update())
         for table in reversed(metadata.sorted_tables):
-            if table is not demo_tenants and "organization_id" in table.c:
+            if table.name not in {demo_tenants.name, "web_memberships"} and "organization_id" in table.c:
                 conn.execute(delete(table).where(table.c.organization_id == organization_id))
 
 

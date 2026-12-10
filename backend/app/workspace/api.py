@@ -329,8 +329,6 @@ def quality(request: Request, org: OrganizationID):
 
 
 def ingest(request, org, data):
-    with scoped(request, org) as (conn, _):
-        require_member(conn, request, org, write=True)
     try:
         original = base64.b64decode(data.content, validate=True)
     except (ValueError, binascii.Error):

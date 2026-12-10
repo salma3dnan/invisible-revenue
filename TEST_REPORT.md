@@ -539,3 +539,22 @@ pagination and filtering, investigation transitions and notes,
 correction invoice and payment evidence, duplicate recovery denial,
 case persistence across detection, tenant isolation and owner-only
 writes. The SQLite migration round trip also passed.
+
+### Phase 7 integrated workspace checkpoint
+
+The [API Foundation workflow](https://github.com/salma3dnan/invisible-revenue/actions/runs/48552008627)
+passed 34 standard tests and 18 PostgreSQL tests. It reproduced the
+accepted 60 findings, 105 legitimate cases, source fingerprint and
+monetary controls.
+
+The local Next.js production build and TypeScript passed. Chromium
+tested financial import, detection, a dossier decision, a corrective
+invoice and a MYR 150.00 verified recovery against disposable synthetic
+data. Desktop and mobile overview and dossier rendering were exercised.
+Phase 6 identity flow regression passed on desktop, tablet and mobile
+against the new organization-specific landing route.
+
+Early browser attempts found stale workspace state after client-side
+navigation and an ambiguous dialog locator. Financial screens now use
+normal navigation and refresh their stored results after successful
+mutations. The browser lifecycle then passed.

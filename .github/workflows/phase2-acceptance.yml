@@ -1,7 +1,7 @@
 name: Phase 2 Compose and browser acceptance
 on:
   push:
-    branches: [main, phase3-data-engineering, phase4-detection-engine, phase5-design-system, phase6-frontend-foundation]
+    branches: [main, phase3-data-engineering, phase4-detection-engine, phase5-design-system, phase6-frontend-foundation, phase7-core-application]
   workflow_dispatch:
 
 permissions:
@@ -66,6 +66,7 @@ jobs:
           python docs/testing/phase2_browser_acceptance.py
           python docs/testing/phase5_browser_acceptance.py
           python docs/testing/phase6_browser_acceptance.py
+          python docs/testing/phase7_browser_acceptance.py
 
       - name: Verify safe stop and restart with the existing volume
         run: |

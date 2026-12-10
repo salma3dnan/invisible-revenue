@@ -22,6 +22,11 @@ const nextConfig = {
     return [
       { source: '/api/health', destination: api + '/health' },
       { source: '/api/ready', destination: api + '/health/ready' },
+      { source: '/api/financial/:org(\\d+)/:operation(overview|findings|recoveries|runs|records|imports)', destination: api + '/workspace/organizations/:org/:operation' },
+      { source: '/api/financial/:org(\\d+)/findings/:finding([0-9a-f]{64})/:operation(history|transition|assignment|notes|evidence-review|corrections|recoveries)', destination: api + '/workspace/organizations/:org/findings/:finding/:operation' },
+      { source: '/api/financial/:org(\\d+)/findings/:finding([0-9a-f]{64})', destination: api + '/workspace/organizations/:org/findings/:finding' },
+      { source: '/api/financial/:org(\\d+)/records/:operation(document|related)', destination: api + '/workspace/organizations/:org/records/:operation' },
+      { source: '/api/financial/:org(\\d+)/imports/:operation(errors|quality)', destination: api + '/workspace/organizations/:org/imports/:operation' },
       ...['register', 'login', 'logout', 'session', 'organizations'].map((name) => ({
         source: '/api/account/' + name, destination: api + '/identity/' + name,
       })),

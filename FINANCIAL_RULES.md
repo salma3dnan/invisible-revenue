@@ -257,3 +257,22 @@ relationship supports grouped billing and partial invoices. It cannot
 identify one particular delivery from an invoice line in a milestone
 shared by multiple deliveries. Overdue installment scoring and
 recovery workflows are later phases.
+
+## Phase 7 case accounting
+
+The current overview uses one explicitly identified detection run for
+suspected exposure, outstanding receivables and unallocated cash.
+Suspected exposure totals open and in-review observations only. A human
+decision pins a confirmed amount to one observed finding and requires
+it to remain within the observed exposure. Confirmed totals come from
+case reviews and remain visible after closure. Verified recovery comes
+from unique settlement events and is shown independently. An issued
+invoice or confirmed case alone creates no verified recovery.
+
+Recovery requires a validated allocation to a distinct corrective
+invoice for the same contract and schedule. The invoice, receipt and
+allocation must have consistent dates and customer relationships.
+Posted credits and settled refunds constrain the available value.
+A recovery uses a whole funded allocation and may not consume an
+allocation twice or exceed the case's remaining confirmed amount.
+Later refunds and reversals require a separate reconciliation workflow.
