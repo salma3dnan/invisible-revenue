@@ -24,8 +24,7 @@ def database():
             if "organization_id" in table.c:
                 conn.execute(delete(table).where(table.c.organization_id.in_(ids)))
             elif table.name=="contracts":
-                # Contracts are removed before customers via the explicit cleanup below.
-                pass
+                conn.execute(delete(table).where(table.c.customer_id.in_(select(metadata.tables["customers"].c.id).where(metadata.tables["customers"].c.organization_id.in_(ids)))))
         conn.execute(delete(org).where(org.c.id.in_(ids)))
     engine.dispose()
 
@@ -47,3 +46,38 @@ def test_concurrent_duplicate_and_rollback(database):
         assert conn.scalar(select(func.count()).select_from(customers).where(customers.c.organization_id==a))==1
         assert conn.scalar(select(func.count()).select_from(customers).where(customers.c.organization_id==b))==1
     print("PostgreSQL concurrent duplicate, tenant-scoped batch, rollback and dry-run checks passed")
+
+def test_full_postgres_dataset(database,tmp_path):
+    import csv
+    import hashlib
+    import json
+    from app.phase3_generate import generate
+    engine,(tenant,other)=database
+    counts,labels=generate(tmp_path/"first")
+    assert generate(tmp_path/"second")== (counts,labels)
+    report={"counts":{},"sha256":{},"totals":{},"ground_truth_count":labels}
+    for name,count in counts.items():
+        filename=name+".csv"
+        data=(tmp_path/"first"/filename).read_bytes()
+        assert data==(tmp_path/"second"/filename).read_bytes()
+        report["sha256"][name]=hashlib.sha256(data).hexdigest()
+        assert import_file(engine,tenant,name,filename,data,dry_run=True)["accepted"]==count
+        assert import_file(engine,tenant,name,filename,data)["accepted"]==count
+        assert import_file(engine,tenant,name,filename,data)["duplicate"]
+        table=metadata.tables[name]
+        scope=(table.c.organization_id==tenant) if "organization_id" in table.c else table.c.customer_id.in_(select(metadata.tables["customers"].c.id).where(metadata.tables["customers"].c.organization_id==tenant))
+        with engine.connect() as conn:
+            actual=conn.scalar(select(func.count()).select_from(table).where(scope))
+            assert actual==count
+            report["counts"][name]=actual
+            if "amount" in table.c:
+                with (tmp_path/"first"/filename).open() as source:
+                    expected=sum((Decimal(row["amount"]) for row in csv.DictReader(source)),Decimal("0"))
+                stored=conn.scalar(select(func.sum(table.c.amount)).where(scope))
+                assert stored==expected
+                report["totals"][name]=str(stored)
+    assert report["totals"]["invoices"]==report["totals"]["invoice_lines"]==report["totals"]["payments"]==report["totals"]["payment_allocations"]
+    truth=(tmp_path/"first"/"ground_truth.json").read_bytes()
+    assert truth==(tmp_path/"second"/"ground_truth.json").read_bytes()
+    report["ground_truth_sha256"]=hashlib.sha256(truth).hexdigest()
+    print("PHASE3_POSTGRES_EVIDENCE "+json.dumps(report,sort_keys=True))
