@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import {
-  Breadcrumbs, Button, classifications, Evidence, Field, FindingCard, FindingTable,
-  Metric, Panel, Shell, State, type Classification, type Finding,
+  Button, classifications, Evidence, Field, FindingCard, FindingTable,
+  Metric, PageHeader, Panel, Shell, State, type Classification, type Finding,
 } from '../../components/archive';
 
 const findings: Finding[] = [
@@ -37,14 +37,12 @@ export default function Showcase() {
   ).sort((a, b) => descending ? b.minorUnits - a.minorUnits : a.minorUnits - b.minorUnits);
   function clearFilters() { setQuery(''); setCategory(''); }
 
-  return <Shell>
-    <header id="overview" className="ds-header">
-      <Breadcrumbs />
-      <div className="ds-header-title"><div><h1>Design system</h1>
-        <p>Financial Intelligence Archive</p></div>
-        <p className="ds-demo">Synthetic demonstration data</p>
-      </div>
-    </header>
+  return <Shell note="Internal design reference" sections={[
+    { href: '#overview', label: 'Overview' },
+    { href: '#register', label: 'Findings register' },
+    { href: '#components', label: 'Components' },
+  ]}>
+    <PageHeader title="Design system" subtitle="Financial Intelligence Archive" note="Synthetic demonstration data" />
     <section aria-labelledby="financial-heading">
       <h2 id="financial-heading">Financial presentation</h2>
       <dl className="ds-metrics">{(Object.keys(classifications) as Classification[]).map((key) =>

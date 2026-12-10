@@ -36,27 +36,36 @@ export function Button({ variant = 'secondary', className = '', ...props }:
   return <button type="button" {...props} className={`ds-button ${className}`} data-variant={variant} />;
 }
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children, sections, note }: {
+  children: ReactNode; sections: readonly { href: string; label: string }[]; note?: string;
+}) {
   return <div className="ds-shell">
     <a className="ds-skip" href="#showcase-main">Skip to content</a>
     <aside className="ds-sidebar">
       <a className="ds-brand" href="/">Invisible Revenue<span>.</span></a>
       <span className="ds-brand-caption">Financial Intelligence Archive</span>
-      <nav aria-label="Showcase sections">
-        <a href="#overview">Overview</a>
-        <a href="#register">Findings register</a>
-        <a href="#components">Components</a>
+      <nav aria-label="Workspace sections">
+        {sections.map(({ href, label }) => <a href={href} key={href}>{label}</a>)}
       </nav>
-      <p className="ds-sidebar-note">Internal design reference</p>
+      {note && <p className="ds-sidebar-note">{note}</p>}
     </aside>
     <main id="showcase-main" tabIndex={-1} className="ds-content">{children}</main>
   </div>;
 }
 
-export function Breadcrumbs() {
+export function Breadcrumbs({ current = "Design system" }: { current?: string }) {
   return <nav aria-label="Breadcrumb" className="ds-breadcrumb"><ol>
-    <li><a href="/">Invisible Revenue</a></li><li aria-current="page">Design system</li>
+    <li><a href="/">Invisible Revenue</a></li><li aria-current="page">{current}</li>
   </ol></nav>;
+}
+
+export function PageHeader({ title, subtitle, note }: { title: string; subtitle: string; note?: string }) {
+  return <header id="overview" className="ds-header">
+    <Breadcrumbs current={title} />
+    <div className="ds-header-title"><div><h1>{title}</h1><p>{subtitle}</p></div>
+      {note && <p className="ds-demo">{note}</p>}
+    </div>
+  </header>;
 }
 
 export function Metric({ category, minorUnits }: { category: Classification; minorUnits: number }) {
