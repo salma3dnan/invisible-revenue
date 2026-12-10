@@ -914,3 +914,25 @@ Complex tables and document comparison interfaces may use appropriate responsive
 
 ---
 
+
+## Phase 5 implementation reference
+
+Visit `/design-system` to exercise the internal component reference
+with synthetic examples. Run `npm install` and `npm run dev` from
+`frontend` to open the route locally.
+
+The global CSS exposes the approved palette, font families, spacing
+scale, border, control radius, minimum control size, focus, surface,
+elevation and responsive width tokens. Newsreader handles editorial
+headings, IBM Plex Sans handles controls, and IBM Plex Mono handles
+tabular money and evidence identifiers.
+
+The reusable components live in `frontend/components/archive.tsx`.
+The route includes a shell, breadcrumbs, filterable and sortable
+financial register, selection fields, disclosure actions, financial
+metrics, status indicators, evidence metadata, finding cards, feedback
+states, validation and native modal dialog and drawer patterns.
+The five financial classes carry visible text. Amounts are MYR.
+Phones show the finding, classification and amount, with status and
+source metadata available in the drawer. The register can scroll
+within its own region on intermediate widths.

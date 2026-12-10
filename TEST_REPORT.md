@@ -440,3 +440,11 @@ The browser suite exercises the showcase at 1440, 1280, 768 and 390 CSS
 pixels. It checks the focus path, dialogs, filters, sorting, validation,
 semantic financial labels and palette contrast. It captures desktop and
 mobile screenshots. Final execution results follow separately.
+
+### Phase 5 contrast and responsive correction
+
+The first local browser run found 4.04:1 contrast for stone on beige.
+Sidebar captions now use ink on beige, measured at 11.20:1. The next
+Chromium run passed all four viewport checks. The small-screen register
+was then refined to keep amounts visible alongside finding titles.
+The final browser run verifies this layout.

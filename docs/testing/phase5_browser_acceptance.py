@@ -39,6 +39,10 @@ with sync_playwright() as playwright:
         for font, size in (("Newsreader", 48), ("IBM Plex Sans", 16), ("IBM Plex Mono", 14)):
             assert page.evaluate("font => document.fonts.check(font)", f'{size}px "{font}"')
         expect(page.get_by_role("table")).to_be_visible()
+        if width == 390:
+            amount = page.get_by_role("columnheader", name="Amount")
+            assert amount.bounding_box()["x"] + amount.bounding_box()["width"] <= width
+            expect(page.get_by_role("cell", name="MYR 24,680.00")).to_be_visible()
         page.keyboard.press("Tab")
         skip = page.get_by_role("link", name="Skip to content")
         expect(skip).to_be_focused()
@@ -81,8 +85,10 @@ with sync_playwright() as playwright:
           return Object.fromEntries(['ivory','ink','burgundy','olive','beige','stone','paper','surface']
             .map(key => [key, style.getPropertyValue('--' + key).trim().slice(1).match(/../g).map(x => parseInt(x, 16))]));
         }""")
-        pairs = [("ink", "ivory"), ("stone", "ivory"), ("stone", "beige"), ("stone", "surface"),
+        pairs = [("ink", "ivory"), ("stone", "ivory"), ("ink", "beige"), ("stone", "surface"),
                  ("burgundy", "surface"), ("olive", "surface"), ("paper", "burgundy")]
+        sidebar_color = page.locator(".ds-brand-caption").evaluate("e => getComputedStyle(e).color")
+        assert sidebar_color == f"rgb({', '.join(map(str, css['ink']))})"
         ratios = {f"{fg}/{bg}": round(contrast(css[fg], css[bg]), 2) for fg, bg in pairs}
         assert min(ratios.values()) >= 4.5, ratios
         assert not errors, errors

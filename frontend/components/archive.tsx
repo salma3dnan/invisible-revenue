@@ -43,7 +43,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <a className="ds-brand" href="/">Invisible Revenue<span>.</span></a>
       <span className="ds-brand-caption">Financial Intelligence Archive</span>
       <nav aria-label="Showcase sections">
-        <a href="#overview" aria-current="page">Overview</a>
+        <a href="#overview">Overview</a>
         <a href="#register">Findings register</a>
         <a href="#components">Components</a>
       </nav>
@@ -132,7 +132,8 @@ export function FindingTable({ rows, onOpen, descending, onSort }: {
       </tr></thead>
       <tbody>{rows.map((item) => <tr key={item.reference}>
         <th scope="row"><button type="button" onClick={() => onOpen(item)}>{item.title}</button>
-          <small className="ds-reference">{item.reference}</small></th>
+          <small className="ds-reference">{item.reference}</small>
+          <small className="ds-mobile-class">{classifications[item.category]}</small></th>
         <td>{classifications[item.category]}</td>
         <td><Indicator tone={item.severity}>{item.severity}</Indicator></td>
         <td><Indicator tone={item.status}>{item.status}</Indicator></td>
