@@ -43,7 +43,7 @@ jobs:
           engine = create_engine(database_url())
           assert {"organizations", "customers", "contracts"}.issubset(set(inspect(engine).get_table_names()))
           with engine.connect() as conn:
-              assert conn.execute(text('SELECT version_num FROM alembic_version')).scalar_one() == 'b02151f4a9df'
+              assert conn.execute(text('SELECT version_num FROM alembic_version')).scalar_one() == 'c31a0f1d0001'
           assert TestClient(app).get('/health/ready').status_code == 200
           print('PostgreSQL migration and readiness passed')
           PY
