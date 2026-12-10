@@ -567,3 +567,70 @@ verified the finding stays visible, its positive confirmation is
 rejected, and the overview excludes the overlapping exposure. The
 new migration also upgraded a PostgreSQL database with existing
 Phase 7 case and recovery data.
+
+## Phase 7 acceptance matrix
+
+The implementation under review is
+[`e89af6e53c083907e6ee16c9c60eeb8718a7b138`](https://github.com/salma3dnan/invisible-revenue/commit/e89af6e53c083907e6ee16c9c60eeb8718a7b138)
+on [`phase7-core-application`](https://github.com/salma3dnan/invisible-revenue/tree/phase7-core-application).
+The branch starts at the accepted Phase 6 handover
+[`9b0b14f1c69f71a40508d049778ae18da59733aa`](https://github.com/salma3dnan/invisible-revenue/commit/9b0b14f1c69f71a40508d049778ae18da59733aa).
+
+| Area | Verification |
+| --- | --- |
+| Functional architecture | The interactive Next.js workspace calls tenant-scoped FastAPI contracts through a same-origin proxy. The server invokes the existing ingestion and deterministic detection services using its own database transaction. |
+| Authenticated API | HTTP lifecycle tests on SQLite and PostgreSQL exercised interactive session authentication, scoped reads, owner mutations, exact-origin checks, bounded pages and private response caching rules. See [ARCHITECTURE.md](ARCHITECTURE.md). |
+| Executive overview | Persisted detection runs, case decisions, allocations, import batches and activity drive the dashboard. Confirmed totals link to reviewed observations, including closed cases. The empty organization and first completed run were exercised in Chromium. |
+| Findings register | Tested saved observations with module and text filters, run selection, pagination and stable ordering. The API also supports classification, priority and investigation status. |
+| Revenue Evidence Dossier | Chromium opened a saved case and displayed its evidence index. The dossier exposes rule version, expected and actual values, calculations, source checksums and row references, related documents, historical observations and current case state. |
+| Investigation management | Tests covered validated transitions, a required review decision, evidence assessment, notes, assignment and recorded corrective actions. Append-only activity records identify the authenticated actor and support pagination. |
+| Recovery | A received payment allocation on a separate corrective invoice verified MYR 150.00 in a synthetic case. An issued invoice alone left verified recovery at zero. The API rejected duplicate and excessive claims and required payment evidence. |
+| Customer and contract records | Chromium opened the customer register. API lifecycle tests traversed related contract, customer and service records. Scoped record endpoints also expose renewals, amendments, discounts, invoices, payments, credits and cases. |
+| Imports | The accepted CSV and Excel pipeline provides mapping, dry-run, confirmation, batch history, reconciliation controls and row-level rejection evidence. The interactive workflow exercised mapped CSV and duplicate prevention. The existing ingestion suite covers Excel. |
+| Detection execution | An owner ran the approved engine with the reporting date and configuration controls. The resulting run stores its status, parameters, rule set, completion time, source fingerprint and summary. Repeating identical parameters reused the run. A forced interruption rolled back partial results and recorded an auditable failed attempt on SQLite and PostgreSQL. |
+| Finance and re-detection | The PostgreSQL evaluator matched the accepted fixture. Re-detection preserved a closed case, immutable observations and verified recovery. The cross-run test rejected a later rule claiming a billing schedule already confirmed by another case. |
+| Tenant and role isolation | Anonymous requests received 401, foreign organization and run references received 404, and a member could read while owner-only writes returned 403. Prior session, logout and protection flows passed in Chromium. |
+| Database migrations | Phase 7 adds `a71a0f1d0001` for review, actions, recovery and audit, `a71a0f1d0002` for confirmation scope, and `a71a0f1d0003` for detection status. Upgrade, downgrade and re-upgrade were exercised on SQLite and PostgreSQL. |
+| Backend and PostgreSQL | 34 tests passed in the standard backend suite and 18 passed in the PostgreSQL suite. [Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48558372205) |
+| Frontend and browser | Next.js production build and TypeScript passed. Hosted Compose covered the Phase 2, 5, 6 and 7 journeys, checked PostgreSQL readiness and preserved data across a restart. Phase 7 covered the full workflow with desktop and mobile checks, keyboard focus and form labels. [Compose/browser workflow](https://github.com/salma3dnan/invisible-revenue/actions/runs/48558372229) |
+| Screenshots | The capture table below contains full-page Chromium images from the real application with a disposable synthetic organization. The hosted workflow also archives browser output. |
+| Limitations | Recovery depends on imported settlement evidence. The source model has no unique bank transaction identifiers or historically versioned discount policies. Post-verification refunds and reversals require reconciliation. The browser test covers accessibility basics. |
+| Handover and preservation | The implementation and handover were published on the Phase 7 branch. GitHub refs for `main` and Phases 3–6 match the accepted pre-Phase 7 values. Project status, architecture, finance rules and setup instructions are updated. Phase 8 awaits senior architect acceptance. |
+
+### Accepted financial regression controls
+
+| Control | Reproduced value |
+| --- | --- |
+| Seeded anomalies | 60 of 60 |
+| Legitimate control examples | 105 |
+| Source SHA-256 | `1ff0ac03bf0180a5306df62469999d34dcd4fa8406153cf615e7ac27ce3f4db8` |
+| Suspected exposure | MYR 69,541.35 |
+| Unallocated cash | MYR 1,125.00 |
+| Outstanding arranged receivables | MYR 1,500.00 |
+| Verified recovery on the accepted fixture | MYR 0.00 |
+
+The MYR 150.00 settlement in the application test comes from a separate
+disposable organization with an imported corrective invoice, receipt and
+payment allocation.
+
+### Preserved GitHub branches
+
+| Branch | Verified SHA |
+| --- | --- |
+| `main` | `f20df5c2fefec517693ecc83ec72537b6a83dada` |
+| `phase3-data-engineering` | `82c76e85fe97cc9fec526bdffa8d067a1b297c23` |
+| `phase4-detection-engine` | `fa3b94d13de7f566f88e45cfc441f635eaf34c20` |
+| `phase5-design-system` | `e2f81a3a9ec7dc0bc436db69363a7083e5ca40f0` |
+| `phase6-frontend-foundation` | `9b0b14f1c69f71a40508d049778ae18da59733aa` |
+
+### Phase 7 Chromium screenshots
+
+| Application screen | Desktop | Mobile |
+| --- | --- | --- |
+| Executive overview | [1440 px](docs/design/screenshots/phase7-overview-desktop.png) | [390 px](docs/design/screenshots/phase7-overview-mobile.png) |
+| Findings register | [1440 px](docs/design/screenshots/phase7-findings-desktop.png) | |
+| Revenue Evidence Dossier | [1440 px](docs/design/screenshots/phase7-dossier-desktop.png) | [390 px](docs/design/screenshots/phase7-dossier-mobile.png) |
+| Recovery | [1440 px](docs/design/screenshots/phase7-recovery-desktop.png) | |
+| Financial records | [1440 px](docs/design/screenshots/phase7-records-desktop.png) | |
+| Imports | [1440 px](docs/design/screenshots/phase7-imports-desktop.png) | |
+| Detection rules | [1440 px](docs/design/screenshots/phase7-detection-desktop.png) | |

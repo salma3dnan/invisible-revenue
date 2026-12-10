@@ -364,3 +364,34 @@ the full browser workflow for hosted Compose testing.
 Migration `a71a0f1d0002` adds a guard against duplicate confirmation
 when a later run reports the same billing schedule under a different
 rule. The overlap regression passed on SQLite and PostgreSQL.
+
+## Phase 7 handover for senior architect review
+
+The Phase 7 core application is published on
+[`phase7-core-application`](https://github.com/salma3dnan/invisible-revenue/tree/phase7-core-application)
+at implementation
+[`e89af6e53c083907e6ee16c9c60eeb8718a7b138`](https://github.com/salma3dnan/invisible-revenue/commit/e89af6e53c083907e6ee16c9c60eeb8718a7b138).
+It branches from the accepted Phase 6 handover `9b0b14f`. GitHub refs
+for `main` and Phases 3–6 match their pre-Phase 7 values.
+
+The seven financial workspace sections use persisted tenant-specific
+data. The browser uses the interactive session. Organization owners
+perform imports, detection and case mutations. Members have read
+access. Positive confirmation pins a reviewed observation and cannot
+reserve a billing schedule already claimed in another snapshot. The
+overview links confirmed exposure to its reviewed cases. Recovery
+requires verified settlement against a documented corrective invoice.
+
+The Alembic head is `a71a0f1d0003`. Follow the local Compose setup in
+[README.md](README.md), register and create an organization, then use
+`http://localhost:3000/workspace` to open it. The public landing page and
+synthetic design reference remain available.
+
+The [acceptance matrix](TEST_REPORT.md#phase-7-acceptance-matrix) records
+the backend, PostgreSQL, frontend, hosted browser and financial checks.
+The same report links genuine desktop and mobile captures. Recovery
+verification uses the imported source records available at review time.
+Bank reconciliation and post-verification reversals remain outside the
+current application workflow. Detection executes synchronously.
+
+Phase 8 awaits explicit senior architect acceptance.
