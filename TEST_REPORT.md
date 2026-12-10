@@ -921,3 +921,8 @@ builds the Render image and checks TLS-verified PostgreSQL, migrations,
 the invitation gate, origin rejection and the secure session cookie.
 Provider credentials, account eligibility on signup, billing evidence
 and public browser verification remain pending.
+
+The first hosted Render smoke run built the image, migrated over verified
+PostgreSQL TLS, and reached successful registration. Its cookie assertion
+called ripgrep, which was absent on that runner. The assertion now uses
+grep and the test container uses the Render Free 512 MB memory limit.

@@ -43,7 +43,7 @@ for ((attempt=0; attempt<40; attempt++)); do
     fi
     sleep 1
 done
-docker run -d --name ir-card-free-web --network "$network" -p 127.0.0.1:18020:10000 \
+docker run -d --name ir-card-free-web --memory 512m --network "$network" -p 127.0.0.1:18020:10000 \
     -e APP_ORIGIN=https://ir-ci.example.test -e IR_GATE_USER=demo -e IR_GATE_HASH="$gateway_hash" \
     -e "DATABASE_URL=postgresql+psycopg://postgres:$password@$host/invisible_revenue?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt" \
     -v "$scratch/trust.pem:/etc/ssl/certs/ca-certificates.crt:ro" "$api_image" >/dev/null
@@ -65,8 +65,8 @@ test "$(curl -s "${auth[@]}" -o /dev/null -w '%{http_code}' -H 'Origin: https://
 curl -fsS "${auth[@]}" -o /dev/null -D "$scratch/headers" \
     -H 'Origin: https://ir-ci.example.test' -H 'Content-Type: application/json' \
     -d '{"email":"card-free@example.invalid","password":"disposable accepted password"}' "$base/api/account/register"
-cookie=$(rg -i '^set-cookie: __Host-ir_session=' "$scratch/headers")
+cookie=$(grep -iE '^set-cookie: __Host-ir_session=' "$scratch/headers")
 for attribute in 'HttpOnly' 'SameSite=strict' 'Secure' 'Path=/'; do
-    printf '%s\n' "$cookie" | rg -qi ";[[:space:]]*$attribute([;[:space:]]|$)"
+    printf '%s\n' "$cookie" | grep -qiE ";[[:space:]]*$attribute([;[:space:]]|$)"
 done
 echo "Render image, verified PostgreSQL TLS, migration, proxy, origin and cookie checks passed."
