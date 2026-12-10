@@ -145,3 +145,22 @@ for renewals, refunds, departments, users, roles and audit events,
 explicit due dates and exception records for grace periods and payment
 arrangements, validation that reports every rejected row, and enforcing
 complete cross-source consistency. Phase 3 remains open.
+
+## Phase 3 normalized exception source checkpoint
+
+The offline credential and lineage checkpoint is published at
+`7c3ea03a90492a0d2c184fec5379b0b5eaf895ed`. Its PostgreSQL-backed
+suite passed 21 tests and Foundation run 48481653294 passed.
+
+Migration `c31a0f1d0005` adds tenant-scoped billing terms, approved
+service-cancellation evidence, applied invoice discounts and documented
+payment arrangements. The synthetic sources now represent those facts
+without anomaly labels. The fixture reconciliation compares separately
+queried PostgreSQL evidence with the ground-truth manifest. The parser
+persists up to 100 row-level lexical or field validation errors per
+rejected import. A database constraint failure still stops at the
+first failing write.
+
+Remaining Phase 3 work includes operational directory and audit
+lifecycle details, a reproducible demo seeding/reset workflow and a
+final acceptance review.

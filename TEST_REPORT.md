@@ -227,3 +227,16 @@ for `387fb51` both completed successfully.
   test verified tenant-scoped keyset pages and persisted row lineage.
 - Full PostgreSQL/backend rerun and hosted CI for this checkpoint were
   pending when prepared for publication.
+
+## Normalized exception source checkpoint
+
+- Offline credential and lineage checkpoint `7c3ea03`: 21 backend
+  tests passed with PostgreSQL 16 and the stored controls matched
+  the previous fixture. [Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48481653294)
+  passed.
+- Migration `c31a0f1d0005` applied on PostgreSQL 16. Executed the
+  small three-contract load and independently matched all 11 anomaly
+  and legitimate-case records to the separate manifest.
+- SQLite migration, import and source parsing tests passed (10), including
+  persistence of multiple parser errors without financial records.
+- Full dataset and hosted checks for the new migration were in progress.

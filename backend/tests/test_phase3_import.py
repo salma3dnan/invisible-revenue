@@ -56,3 +56,22 @@ def test_rejected_file_retains_row_evidence_without_customer_records():
                     assert error.status == "constraint_violation"
     finally:
         engine.dispose()
+
+
+def test_rejected_source_records_multiple_validation_errors():
+    engine = create_engine("sqlite://")
+    metadata.create_all(engine)
+    with engine.begin() as conn:
+        conn.execute(insert(metadata.tables["organizations"]).values(id=1, name="Synthetic"))
+    data = b"reference,name\nC1,Valid\nC2,\nC3,=1+1\n"
+    try:
+        with pytest.raises(ValueError):
+            import_file(engine, 1, "customers", "customers.csv", data)
+        errors = metadata.tables["import_validation_errors"]
+        with engine.connect() as conn:
+            assert conn.scalar(select(func.count()).select_from(metadata.tables["customers"])) == 0
+            assert conn.execute(select(errors.c.source_row, errors.c.status).order_by(errors.c.source_row)).all() == [
+                (3, "empty_cell"), (4, "unsafe_cell"),
+            ]
+    finally:
+        engine.dispose()

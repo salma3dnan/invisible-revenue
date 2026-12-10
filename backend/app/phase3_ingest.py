@@ -9,13 +9,23 @@ from zipfile import BadZipFile, ZipFile
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_ROWS = 50_000
+MAX_REPORTED_ERRORS = 100
 RESERVED_COLUMNS = {"source_row", "source_digest"}
+DATE_COLUMNS = {"recorded_on", "due_on", "grace_until", "approved_on", "installment_due_on"}
 
 
 class SourceValidationError(ValueError):
-    def __init__(self, message, source_row=1):
+    def __init__(self, message, source_row=1, *, code="invalid_source"):
         self.source_row = source_row
+        self.code = code
+        self.row_errors = (self,)
         super().__init__(f"{message} at row {source_row}")
+
+
+class SourceRowErrors(SourceValidationError):
+    def __init__(self, errors):
+        super().__init__("Source contains invalid records", errors[0].source_row)
+        self.row_errors = tuple(errors)
 
 
 def _read_rows(data, extension):
@@ -48,10 +58,10 @@ def _read_rows(data, extension):
 
 def _validate_row(row, source_row):
     if any(value is None or value == "" for value in row.values()):
-        raise SourceValidationError("Empty cell", source_row)
+        raise SourceValidationError("Empty cell", source_row, code="empty_cell")
     if any(isinstance(value, str) and value.lstrip().startswith(("=", "+", "@", "-"))
            for value in row.values()):
-        raise SourceValidationError("Unsafe cell", source_row)
+        raise SourceValidationError("Unsafe cell", source_row, code="unsafe_cell")
     if "amount" in row:
         try:
             amount = Decimal(str(row["amount"]))
@@ -59,16 +69,16 @@ def _validate_row(row, source_row):
                     or amount != amount.quantize(Decimal(".01"))):
                 raise ValueError
         except (InvalidOperation, ValueError):
-            raise SourceValidationError("Invalid amount", source_row) from None
+            raise SourceValidationError("Invalid amount", source_row, code="invalid_amount") from None
         row["amount"] = amount
         if row.get("currency") != "MYR":
-            raise SourceValidationError("Unsupported currency", source_row)
-    if "recorded_on" in row:
-        value = row["recorded_on"]
+            raise SourceValidationError("Unsupported currency", source_row, code="invalid_currency")
+    for column in DATE_COLUMNS.intersection(row):
+        value = row[column]
         try:
-            row["recorded_on"] = value.date() if isinstance(value, datetime) else date.fromisoformat(str(value))
+            row[column] = value.date() if isinstance(value, datetime) else date.fromisoformat(str(value))
         except ValueError:
-            raise SourceValidationError("Invalid date", source_row) from None
+            raise SourceValidationError(f"Invalid date in {column}", source_row, code="invalid_date") from None
 
 
 def parse_source(data: bytes, extension: str, *, column_mapping=None):
@@ -77,6 +87,7 @@ def parse_source(data: bytes, extension: str, *, column_mapping=None):
     mapping = column_mapping or {}
     digest = hashlib.sha256(data).hexdigest()
     result = []
+    errors = []
     source_row = 1
     reader = _read_rows(data, extension)
     try:
@@ -95,14 +106,22 @@ def parse_source(data: bytes, extension: str, *, column_mapping=None):
             source_row += 1
             values = next(reader, None)
             if values is None:
+                if errors:
+                    raise SourceRowErrors(errors)
                 return result
             if source_row > MAX_ROWS + 1:
                 raise SourceValidationError("Too many rows", source_row)
-            if len(values) != len(headers):
-                raise SourceValidationError("Malformed row", source_row)
-            row = dict(zip(headers, values))
-            _validate_row(row, source_row)
-            result.append({**row, "source_row": source_row, "source_digest": digest})
+            try:
+                if len(values) != len(headers):
+                    raise SourceValidationError("Malformed row", source_row, code="malformed_row")
+                row = dict(zip(headers, values))
+                _validate_row(row, source_row)
+            except SourceValidationError as error:
+                errors.append(error)
+                if len(errors) == MAX_REPORTED_ERRORS:
+                    raise SourceRowErrors(errors) from None
+            else:
+                result.append({**row, "source_row": source_row, "source_digest": digest})
     except (csv.Error, UnicodeError) as error:
         raise SourceValidationError("Malformed CSV", source_row) from error
     finally:

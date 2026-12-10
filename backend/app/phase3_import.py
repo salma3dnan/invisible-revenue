@@ -10,14 +10,15 @@ from sqlalchemy.exc import DataError, IntegrityError
 
 from app.models import Contract, Customer
 from app.phase3_access import require_import_access
-from app.phase3_ingest import parse_source
-from app.phase3_schema import metadata
+from app.phase3_ingest import SourceValidationError, parse_source
+from app.phase3_schema import DETAIL_SOURCES, metadata
 
 
 SUPPORTED_SOURCES = {
     "customers", "contracts", "billing_schedules", "service_deliveries",
     "invoices", "invoice_lines", "payments", "payment_allocations",
-    "contract_amendments", "discount_approvals", "credit_notes",
+    "contract_amendments", "discount_approvals", "credit_notes", "contract_renewals", "refunds",
+    *DETAIL_SOURCES,
 }
 
 
@@ -179,11 +180,17 @@ def _import_file(engine, organization_id, table_name, filename, data, *,
             if already_rejected is None:
                 conn.execute(insert(batch).values(**evidence, reference=rejected_key, status="rejected"))
                 errors = metadata.tables["import_validation_errors"]
-                evidence["source_row"] = getattr(failure, "source_row", source_row)
-                code = "constraint_violation" if isinstance(failure, IntegrityError) else "invalid_source"
-                conn.execute(insert(errors).values(
-                    **evidence, reference=rejected_key, batch_ref=rejected_key, status=code
-                ))
+                if isinstance(failure, SourceValidationError):
+                    row_errors = [(error.source_row, error.code) for error in failure.row_errors]
+                else:
+                    code = "constraint_violation" if isinstance(failure, IntegrityError) else "invalid_source"
+                    row_errors = [(source_row, code)]
+                for line, code in row_errors:
+                    evidence["source_row"] = line
+                    reference = rejected_key if len(row_errors) == 1 else f"{rejected_key}:{line}"
+                    conn.execute(insert(errors).values(
+                        **evidence, reference=reference, batch_ref=rejected_key, status=code
+                    ))
 
     if failure is not None:
         raise failure

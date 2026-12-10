@@ -112,7 +112,101 @@ def test_full_postgres_dataset(database,tmp_path):
     truth=(tmp_path/"first"/"ground_truth.json").read_bytes()
     assert truth==(tmp_path/"second"/"ground_truth.json").read_bytes()
     report["ground_truth_sha256"]=hashlib.sha256(truth).hexdigest()
+    _assert_anomaly_evidence(engine, tenant, json.loads(truth))
     print("PHASE3_POSTGRES_EVIDENCE "+json.dumps(report,sort_keys=True))
+
+
+def _assert_anomaly_evidence(engine, tenant, truth):
+    from sqlalchemy import text
+
+    # Reconcile source controls without feeding ground truth into the queries.
+    statement = text("""
+        WITH scheduled AS (
+            SELECT s.organization_id, s.reference, s.amount,
+                   t.grace_until, d.status AS delivery_status
+            FROM billing_schedules s
+            JOIN billing_terms t ON (t.organization_id, t.schedule_ref) =
+                                    (s.organization_id, s.reference)
+            JOIN service_deliveries d ON (d.organization_id, d.schedule_ref) =
+                                         (s.organization_id, s.reference)
+            WHERE s.organization_id = :tenant
+        ), billed AS (
+            SELECT l.schedule_ref, sum(l.amount) AS amount,
+                   count(DISTINCT l.invoice_ref) AS invoice_count,
+                   coalesce(sum(x.amount), 0) AS discounts
+            FROM invoice_lines l
+            LEFT JOIN invoice_discounts x ON (x.organization_id, x.invoice_ref) =
+                                              (l.organization_id, l.invoice_ref)
+            WHERE l.organization_id = :tenant
+            GROUP BY l.schedule_ref
+        )
+        SELECT 'missing_invoice' AS scenario, s.reference
+        FROM scheduled s LEFT JOIN billed b ON b.schedule_ref = s.reference
+        WHERE s.delivery_status = 'completed' AND s.grace_until <= DATE '2025-12-31'
+              AND b.schedule_ref IS NULL
+        UNION ALL
+        SELECT 'billing_grace_period', s.reference
+        FROM scheduled s LEFT JOIN billed b ON b.schedule_ref = s.reference
+        WHERE s.delivery_status = 'completed' AND s.grace_until > DATE '2025-12-31'
+              AND b.schedule_ref IS NULL
+        UNION ALL
+        SELECT 'underbilling', s.reference
+        FROM scheduled s JOIN billed b ON b.schedule_ref = s.reference
+        WHERE s.amount > b.amount AND b.discounts = 0
+        UNION ALL
+        SELECT 'milestone_split_invoicing', s.reference
+        FROM scheduled s JOIN billed b ON b.schedule_ref = s.reference
+        WHERE s.amount = b.amount AND b.invoice_count > 1
+        UNION ALL
+        SELECT CASE WHEN a.reference IS NULL THEN 'unauthorized_discount' ELSE 'approved_discount' END,
+               l.schedule_ref
+        FROM invoice_discounts x
+        JOIN invoices i ON (i.organization_id, i.reference) = (x.organization_id, x.invoice_ref)
+        JOIN invoice_lines l ON (l.organization_id, l.invoice_ref) = (i.organization_id, i.reference)
+        LEFT JOIN discount_approvals a ON (a.organization_id, a.contract_ref, a.recorded_on, a.amount) =
+                                           (i.organization_id, i.contract_ref, i.recorded_on, x.amount)
+                                       AND a.status = 'approved'
+        WHERE x.organization_id = :tenant
+        UNION ALL
+        SELECT 'unallocated_payment_balance', p.reference
+        FROM payments p
+        LEFT JOIN payment_allocations a ON (p.organization_id, p.reference) =
+                                            (a.organization_id, a.payment_ref)
+        WHERE p.organization_id = :tenant
+        GROUP BY p.organization_id, p.reference, p.amount
+        HAVING p.amount > coalesce(sum(a.amount), 0)
+        UNION ALL
+        SELECT 'approved_cancellation', d.schedule_ref
+        FROM service_cancellations c
+        JOIN service_deliveries d ON (d.organization_id, d.reference) = (c.organization_id, c.delivery_ref)
+        WHERE c.organization_id = :tenant AND c.status = 'approved' AND d.status = 'cancelled'
+        UNION ALL
+        SELECT 'approved_amendment', s.reference
+        FROM scheduled s
+        JOIN billing_schedules b ON (b.organization_id, b.reference) = (s.organization_id, s.reference)
+        JOIN contract_amendments a ON (a.organization_id, a.contract_ref, a.recorded_on, a.amount) =
+                                      (b.organization_id, b.contract_ref, b.recorded_on, b.amount)
+        WHERE a.status = 'approved'
+        UNION ALL
+        SELECT 'approved_credit_note', l.schedule_ref
+        FROM credit_notes c
+        JOIN invoice_lines l ON (l.organization_id, l.invoice_ref) = (c.organization_id, c.invoice_ref)
+        JOIN invoices i ON (i.organization_id, i.reference) = (c.organization_id, c.invoice_ref)
+        JOIN payment_allocations a ON (a.organization_id, a.invoice_ref) = (i.organization_id, i.reference)
+        WHERE c.organization_id = :tenant AND c.status = 'approved' AND i.amount = a.amount + c.amount
+        UNION ALL
+        SELECT 'valid_payment_arrangement', l.schedule_ref
+        FROM payment_arrangements p
+        JOIN invoice_lines l ON (l.organization_id, l.invoice_ref) = (p.organization_id, p.invoice_ref)
+        JOIN invoices i ON (i.organization_id, i.reference) = (p.organization_id, p.invoice_ref)
+        JOIN payment_allocations a ON (a.organization_id, a.invoice_ref) = (i.organization_id, i.reference)
+        WHERE p.organization_id = :tenant AND p.status = 'approved'
+              AND i.amount = a.amount + p.amount AND p.installment_due_on >= p.approved_on
+    """)
+    with engine.connect() as conn:
+        actual = conn.execute(statement, {"tenant": tenant}).all()
+    assert sorted(actual) == sorted((row["scenario"], row["reference"]) for row in truth)
+
 
 
 def test_foundation_registry_rejects_foreign_organization(database):

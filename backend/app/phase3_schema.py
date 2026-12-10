@@ -76,3 +76,38 @@ import_foundation_rows = sa.Table(
     sa.ForeignKeyConstraint(["organization_id", "customer_ref"], ["customer_registry.organization_id", "customer_registry.reference"]),
     sa.ForeignKeyConstraint(["organization_id", "contract_ref"], ["contract_registry.organization_id", "contract_registry.reference"]),
 )
+
+DETAIL_SOURCES = {
+    "billing_terms": ("schedule_ref", "billing_schedules", ("due_on", "grace_until"), False),
+    "service_cancellations": ("delivery_ref", "service_deliveries", ("approved_on",), False),
+    "invoice_discounts": ("invoice_ref", "invoices", (), True),
+    "payment_arrangements": ("invoice_ref", "invoices", ("approved_on", "installment_due_on"), True),
+}
+
+for name, (ref, target, dates, has_amount) in DETAIL_SOURCES.items():
+    columns = [
+        sa.Column("organization_id", sa.Integer, sa.ForeignKey("organizations.id"), primary_key=True),
+        sa.Column("reference", sa.String(80), primary_key=True),
+        sa.Column(ref, sa.String(80), nullable=False),
+        sa.Column("recorded_on", sa.Date, nullable=False),
+        sa.Column("status", sa.String(32), nullable=False),
+        sa.Column("source_file", sa.String(255), nullable=False),
+        sa.Column("source_row", sa.Integer, nullable=False),
+        sa.Column("source_digest", sa.String(64), nullable=False),
+        sa.CheckConstraint("source_row > 0"),
+        sa.ForeignKeyConstraint(["organization_id", ref], [f"{target}.organization_id", f"{target}.reference"]),
+        sa.Index(f"ix_{name}_owner_link", "organization_id", ref),
+    ]
+    columns.extend(sa.Column(day, sa.Date, nullable=False) for day in dates)
+    if has_amount:
+        columns.extend([
+            sa.Column("amount", sa.Numeric(18, 2), nullable=False),
+            sa.Column("currency", sa.String(3), nullable=False),
+            sa.CheckConstraint("amount >= 0"),
+            sa.CheckConstraint("currency = 'MYR'"),
+        ])
+    if name == "billing_terms":
+        columns.append(sa.CheckConstraint("grace_until >= due_on"))
+    if name == "payment_arrangements":
+        columns.append(sa.CheckConstraint("installment_due_on >= approved_on"))
+    sa.Table(name, metadata, *columns)

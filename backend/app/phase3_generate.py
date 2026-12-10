@@ -4,7 +4,7 @@ import argparse
 import csv
 import json
 import random
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -15,9 +15,10 @@ def generate(root: Path, seed=2026, *, customers=400, contracts=750):
     rng = random.Random(seed)
     root.mkdir(parents=True, exist_ok=True)
     rows = {name: [] for name in (
-        "customers", "contracts", "contract_amendments", "billing_schedules",
-        "service_deliveries", "discount_approvals", "invoices", "invoice_lines",
-        "credit_notes", "payments", "payment_allocations",
+        "customers", "contracts", "contract_amendments", "billing_schedules", "billing_terms",
+        "service_deliveries", "service_cancellations", "discount_approvals", "invoices",
+        "invoice_lines", "invoice_discounts", "credit_notes", "payment_arrangements",
+        "payments", "payment_allocations",
     )}
     truth = []
 
@@ -40,7 +41,8 @@ def generate(root: Path, seed=2026, *, customers=400, contracts=750):
         add("contracts", reference=contract, customer_ref=customer, amount=f"{amount * 12:.2f}", currency="MYR")
         for month in range(1, 13):
             key = f"{contract}-{month:02}"
-            common = {"recorded_on": date(2025, month, 15).isoformat(), "currency": "MYR"}
+            recorded_on = date(2025, month, 15)
+            common = {"recorded_on": recorded_on, "currency": "MYR"}
             scenario = index % 50 == 0
             expected = amount
             schedule_status = "milestone_due"
@@ -55,12 +57,17 @@ def generate(root: Path, seed=2026, *, customers=400, contracts=750):
                 delivery_status = "cancelled"
                 record(key, "approved_cancellation", 0, 0)
             if scenario and month == 12:
-                schedule_status = "within_grace_period"
                 record(key, "billing_grace_period", expected, 0)
             add("billing_schedules", reference=key, contract_ref=contract,
                 amount=expected, status=schedule_status, **common)
+            due_on = date(2025, 12, 28) if scenario and month == 12 else recorded_on
+            add("billing_terms", reference=key, schedule_ref=key, recorded_on=recorded_on,
+                due_on=due_on, grace_until=due_on + timedelta(days=7), status="agreed")
             add("service_deliveries", reference=key, schedule_ref=key,
                 amount=expected, status=delivery_status, **common)
+            if scenario and month == 1:
+                add("service_cancellations", reference=key, delivery_ref=key,
+                    recorded_on=recorded_on, approved_on=recorded_on - timedelta(days=2), status="approved")
             if scenario and month in (1, 3, 12):
                 if month == 3:
                     record(key, "missing_invoice", expected, 0)
@@ -73,7 +80,6 @@ def generate(root: Path, seed=2026, *, customers=400, contracts=750):
                 record(key, "underbilling", expected, billed)
             if scenario and month in (5, 6):
                 billed -= 100
-                invoice_status = "discount_applied"
                 if month == 5:
                     record(key, "unauthorized_discount", expected, billed)
                 else:
@@ -93,6 +99,9 @@ def generate(root: Path, seed=2026, *, customers=400, contracts=750):
                 add("invoice_lines", reference=invoice, invoice_ref=invoice, schedule_ref=key,
                     amount=invoice_amount, status=invoice_status, **common)
 
+                if scenario and month in (5, 6):
+                    add("invoice_discounts", reference=invoice, invoice_ref=invoice,
+                        amount=100, status="applied", **common)
                 allocated = invoice_amount
                 paid = invoice_amount
                 payment_status = "received"
@@ -106,7 +115,9 @@ def generate(root: Path, seed=2026, *, customers=400, contracts=750):
                     allocated = paid
                     record(key, "approved_credit_note", paid, allocated)
                 if scenario and month == 10:
-                    payment_status = "installment_received"
+                    add("payment_arrangements", reference=invoice, invoice_ref=invoice,
+                        amount=100, approved_on=recorded_on, installment_due_on=recorded_on + timedelta(days=30),
+                        status="approved", **common)
                     paid -= 100
                     allocated = paid
                     record(key, "valid_payment_arrangement", paid, allocated)
