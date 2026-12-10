@@ -1,22 +1,36 @@
+# Local development only. Copy .env.example to .env and replace local credentials.
 services:
   db:
     image: postgres:16
+    restart: unless-stopped
     env_file: .env
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
   api:
-    image: python:3.12-slim
-    working_dir: /app
-    volumes: ["./backend:/app"]
+    build: ./backend
     env_file: .env
-    command: sh -c "pip install -r requirements.txt && uvicorn app.main:app --host 0.0.0.0"
-    ports: ["8000:8000"]
-    depends_on: [db]
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2).read()"]
+      interval: 10s
+      timeout: 4s
+      retries: 8
+      start_period: 30s
   web:
-    image: node:22
-    working_dir: /app
-    volumes: ["./frontend:/app"]
-    command: sh -c "npm install && npm run dev -- --hostname 0.0.0.0"
-    ports: ["3000:3000"]
+    build: ./frontend
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
 volumes:
   pgdata:
