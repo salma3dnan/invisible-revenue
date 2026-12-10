@@ -1,0 +1,2 @@
+# Project status
+Initial foundation in progress; not accepted. GitHub metadata reports zero size and no push permission. Local git initialized. Health endpoint, initial three-table schema, migration, frontend scaffold, design tokens and Compose configuration created. Full relational model, authentication, organization isolation enforcement, PostgreSQL verification, frontend dependency installation/build, browser verification and visual research remain pending. No deployment. Next: obtain write access and finish foundation before phase review.

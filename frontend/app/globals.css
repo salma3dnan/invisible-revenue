@@ -1,0 +1,1 @@
+:root{--ivory:#F5F1E8;--beige:#E3DACB;--ink:#252421;--burgundy:#702F38;--olive:#515A40;--surface:#FAF9F6;--paper:#FFFFFF;--stone:#6D675F;--border:#D8D2C8}body{margin:0;background:var(--ivory);color:var(--ink);font-family:Arial,sans-serif}main{max-width:960px;margin:64px auto;padding:24px}

@@ -1,0 +1,2 @@
+# Invisible Revenue
+Revenue leakage intelligence and financial investigation platform. Initial foundation only. Read AGENTS.md and PROJECT_STATUS.md before development. Local API: `cd backend`, install requirements, run `uvicorn app.main:app`. Test: `python -m pytest -q`. Compose: copy `.env.example` to `.env`, replace local credentials as appropriate, run `docker compose up`. Apply migrations from backend using `alembic upgrade head` with DATABASE_URL configured. No real financial data or production deployment.
