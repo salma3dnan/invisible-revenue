@@ -86,3 +86,24 @@ normalized financial relationships, complete anomaly and legitimate
 scenario fixtures, full source lineage and import history, and final
 PostgreSQL and browser acceptance evidence. Phase 4 requires architect
 acceptance.
+
+## Phase 3 fixture and registry ownership checkpoint
+
+The ingestion checkpoint is published at
+`0d107e0a6969068c9b31d8c7bfc8c1cb1b8d7c13`. Foundation run
+48480539941 and Compose/browser run 48480540038 passed.
+
+The generator now emits explicit amendment, discount approval, and
+credit-note sources, four anomaly families, and legitimate examples
+with an independent manifest. Set `--customers` and `--contracts` for
+small samples. The PostgreSQL ownership migration head is
+`c31a0f1d0002`. SQLite remains a smoke-test dialect and does not install
+the registry triggers. Existing registry ownership mismatches block
+the PostgreSQL upgrade so an operator can resolve them without data loss.
+
+Remaining Phase 3 work includes fully normalized business relationships
+and statuses, organization-scoped foundation contract keys, trusted
+per-tenant actor authorization, complete import lineage and history
+access, and independent reconciliation of all legitimate scenarios.
+Financial routes remain inaccessible through HTTP. Do not proceed to
+Phase 4 before architect acceptance.

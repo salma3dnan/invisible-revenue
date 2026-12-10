@@ -1,50 +1,134 @@
-"""Reproducible synthetic source files; labels are separate from inputs."""
+"""Generate reproducible fictional Malaysian financial source files."""
+
+import argparse
 import csv
 import json
 import random
-from pathlib import Path
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
-def generate(root: Path, seed=2026):
+
+def generate(root: Path, seed=2026, *, customers=400, contracts=750):
+    if not 1 <= customers <= contracts:
+        raise ValueError("Choose at least one customer and one contract per customer")
     rng = random.Random(seed)
     root.mkdir(parents=True, exist_ok=True)
-    rows = {k: [] for k in ("customers","contracts","billing_schedules","service_deliveries","invoices","invoice_lines","payments","payment_allocations")}
+    rows = {name: [] for name in (
+        "customers", "contracts", "contract_amendments", "billing_schedules",
+        "service_deliveries", "discount_approvals", "invoices", "invoice_lines",
+        "credit_notes", "payments", "payment_allocations",
+    )}
     truth = []
+
     def add(table, **row):
         rows[table].append(row)
-    for i in range(400):
-        add("customers", reference=f"C{i:04}", name=f"Synthetic Customer {i:04}")
-    for i in range(750):
-        c = f"K{i:04}"
-        customer = f"C{i%400:04}"
-        amount = Decimal(rng.randrange(1000,10000))
-        add("contracts", reference=c, customer_ref=customer, amount=str(amount*12), currency="MYR")
-        for month in range(1,13):
-            key=f"{c}-{month:02}"
-            day=date(2025,month,15).isoformat()
-            common=dict(recorded_on=day,status="completed",currency="MYR")
-            add("billing_schedules",reference=key,contract_ref=c,amount=str(amount),**common)
-            add("service_deliveries",reference=key,schedule_ref=key,amount=str(amount),**common)
-            if i%50==0 and month==3:
-                truth.append(dict(reference=key,scenario="missing_invoice",expected=str(amount),actual="0.00"))
+
+    def record(reference, scenario, expected, actual):
+        truth.append({
+            "reference": reference, "scenario": scenario,
+            "expected": f"{expected:.2f}", "actual": f"{actual:.2f}",
+        })
+
+    for index in range(customers):
+        add("customers", reference=f"C{index:04}", name=f"Fictional MY Services Customer {index:04} Sdn Bhd")
+
+    for index in range(contracts):
+        contract = f"K{index:04}"
+        customer = f"C{index % customers:04}"
+        amount = Decimal(rng.randrange(100000, 1000000)) / 100
+        add("contracts", reference=contract, customer_ref=customer, amount=f"{amount * 12:.2f}", currency="MYR")
+        for month in range(1, 13):
+            key = f"{contract}-{month:02}"
+            common = {"recorded_on": date(2025, month, 15).isoformat(), "currency": "MYR"}
+            scenario = index % 50 == 0
+            expected = amount
+            schedule_status = "milestone_due"
+            delivery_status = "completed"
+            if scenario and month == 2:
+                expected -= 100
+                add("contract_amendments", reference=key, contract_ref=contract, amount=expected,
+                    status="approved", **common)
+                record(key, "approved_amendment", expected, expected)
+            if scenario and month == 1:
+                schedule_status = "cancelled"
+                delivery_status = "cancelled"
+                record(key, "approved_cancellation", 0, 0)
+            if scenario and month == 12:
+                schedule_status = "within_grace_period"
+                record(key, "billing_grace_period", expected, 0)
+            add("billing_schedules", reference=key, contract_ref=contract,
+                amount=expected, status=schedule_status, **common)
+            add("service_deliveries", reference=key, schedule_ref=key,
+                amount=expected, status=delivery_status, **common)
+            if scenario and month in (1, 3, 12):
+                if month == 3:
+                    record(key, "missing_invoice", expected, 0)
                 continue
-            billed=amount
-            if i%50==1 and month==4:
-                billed=amount-Decimal("100.00")
-                truth.append(dict(reference=key,scenario="underbilling",expected=str(amount),actual=str(billed)))
-            add("invoices",reference=key,contract_ref=c,amount=str(billed),**common)
-            add("invoice_lines",reference=key,invoice_ref=key,schedule_ref=key,amount=str(billed),**common)
-            add("payments",reference=key,customer_ref=customer,amount=str(billed),**common)
-            add("payment_allocations",reference=key,payment_ref=key,invoice_ref=key,amount=str(billed),**common)
+
+            billed = expected
+            invoice_status = "issued"
+            if scenario and month == 4:
+                billed -= 100
+                record(key, "underbilling", expected, billed)
+            if scenario and month in (5, 6):
+                billed -= 100
+                invoice_status = "discount_applied"
+                if month == 5:
+                    record(key, "unauthorized_discount", expected, billed)
+                else:
+                    add("discount_approvals", reference=key, contract_ref=contract,
+                        amount=100, status="approved", **common)
+                    record(key, "approved_discount", billed, billed)
+            if scenario and month == 7:
+                record(key, "milestone_split_invoicing", expected, billed)
+
+            line_amounts = [billed]
+            if scenario and month == 7:
+                line_amounts = [Decimal("100.00"), billed - 100]
+            for part, invoice_amount in enumerate(line_amounts, 1):
+                invoice = key if part == 1 else f"{key}-{part}"
+                add("invoices", reference=invoice, contract_ref=contract,
+                    amount=invoice_amount, status=invoice_status, **common)
+                add("invoice_lines", reference=invoice, invoice_ref=invoice, schedule_ref=key,
+                    amount=invoice_amount, status=invoice_status, **common)
+
+                allocated = invoice_amount
+                paid = invoice_amount
+                payment_status = "received"
+                if scenario and month == 8:
+                    paid += 75
+                    record(key, "unallocated_payment_balance", paid, allocated)
+                if scenario and month == 9:
+                    add("credit_notes", reference=invoice, invoice_ref=invoice,
+                        amount=100, status="approved", **common)
+                    paid -= 100
+                    allocated = paid
+                    record(key, "approved_credit_note", paid, allocated)
+                if scenario and month == 10:
+                    payment_status = "installment_received"
+                    paid -= 100
+                    allocated = paid
+                    record(key, "valid_payment_arrangement", paid, allocated)
+                add("payments", reference=invoice, customer_ref=customer,
+                    amount=paid, status=payment_status, **common)
+                add("payment_allocations", reference=invoice, payment_ref=invoice, invoice_ref=invoice,
+                    amount=allocated, status="allocated", **common)
+
     for table, records in rows.items():
-        with (root/f"{table}.csv").open("w",newline="",encoding="utf-8") as f:
-            writer=csv.DictWriter(f,fieldnames=list(records[0]))
+        with (root / f"{table}.csv").open("w", newline="", encoding="utf-8") as destination:
+            writer = csv.DictWriter(destination, fieldnames=list(records[0]))
             writer.writeheader()
             writer.writerows(records)
-    (root/"ground_truth.json").write_text(json.dumps(truth,indent=2)+"\n")
-    return {k:len(v) for k,v in rows.items()}, len(truth)
+    (root / "ground_truth.json").write_text(json.dumps(truth, indent=2) + "\n", encoding="utf-8")
+    return {table: len(records) for table, records in rows.items()}, len(truth)
+
 
 if __name__ == "__main__":
-    import sys
-    print(generate(Path(sys.argv[1])))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument("--customers", type=int, default=400)
+    parser.add_argument("--contracts", type=int, default=750)
+    options = parser.parse_args()
+    print(generate(options.root, options.seed, customers=options.customers, contracts=options.contracts))

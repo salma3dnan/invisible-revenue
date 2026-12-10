@@ -154,3 +154,16 @@ Prior backend run 48478011886 reported 10 passed, 1 failed (shared metadata tabl
   repeat handling on SQLite.
 - PostgreSQL and Docker/browser checks for this checkpoint were pending
   when the checkpoint was prepared for publication.
+
+## Phase 3 fixture and registry ownership checkpoint
+
+- Published ingestion checkpoint `0d107e0`: [Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48480539941)
+  and [Compose/browser checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48480540038)
+  both completed successfully.
+- PostgreSQL 16 upgrade to `c31a0f1d0002` passed on a disposable local
+  database. The targeted registry test passed and rejected both
+  foreign-owner inserts and cross-organization source transfers.
+- The full expanded fixture reconciliation was in progress at checkpoint
+  preparation. Final results must be recorded after execution.
+- GitHub's branch metadata reported `main` as unprotected. Its SHA
+  remained `f20df5c2fefec517693ecc83ec72537b6a83dada`.

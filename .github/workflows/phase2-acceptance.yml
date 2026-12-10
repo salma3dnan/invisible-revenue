@@ -52,7 +52,7 @@ jobs:
           wait_url http://127.0.0.1:3000/api/ready
           curl --fail --silent http://127.0.0.1:8000/health | python -c 'import sys,json;assert json.load(sys.stdin)["status"]=="ok"'
           curl --fail --silent http://127.0.0.1:8000/health/ready | python -c 'import sys,json;assert json.load(sys.stdin)["status"]=="ready"'
-          docker compose exec -T api python -m alembic -c alembic.ini current | grep c31a0f1d0001
+          docker compose exec -T api python -m alembic -c alembic.ini current | grep -F "(head)"
           docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT count(*) FROM contracts"'
           echo "Compose PostgreSQL, API and frontend smoke checks passed"
 

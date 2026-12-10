@@ -15,7 +15,7 @@ def test_database_roundtrip(tmp_path):
     metadata.create_all(engine)
     with engine.begin() as conn:
         conn.execute(insert(metadata.tables["organizations"]).values(id=1,name="Synthetic"))
-    counts,_=generate(tmp_path)
+    counts,_=generate(tmp_path, customers=2, contracts=3)
     for name in counts:
         data=(tmp_path/(name+".csv")).read_bytes()
         assert import_file(engine,1,name,name+".csv",data,dry_run=True)["accepted"]==counts[name]
@@ -26,7 +26,7 @@ def test_database_roundtrip(tmp_path):
     with engine.connect() as conn:
         inv=conn.scalar(select(func.sum(metadata.tables["invoices"].c.amount)))
         paid=conn.scalar(select(func.sum(metadata.tables["payments"].c.amount)))
-        assert isinstance(inv,Decimal) and inv==paid
+        assert isinstance(inv,Decimal) and inv - paid == Decimal("125.00")
     print("Stored counts:",counts,"invoice and payment totals:",inv)
     engine.dispose()
 

@@ -8,7 +8,7 @@ def test_deterministic(tmp_path):
     counts,truth=generate(a)
     assert generate(b)==(counts,truth)
     assert counts["customers"]==400 and counts["contracts"]==750
-    assert counts["service_deliveries"]==9000 and truth==30
+    assert counts["service_deliveries"]==9000 and truth==165
     for f in a.iterdir():
         assert f.read_bytes()==(b/f.name).read_bytes()
 
@@ -45,3 +45,16 @@ def test_parser_reports_invalid_source_row():
     with pytest.raises(ValueError) as error:
         parse_source(b"reference,recorded_on\nA,2026-01-01\nB,2026-01-01-extra\n", ".csv")
     assert error.value.source_row == 3
+
+
+def test_small_dataset_has_all_anomaly_scenarios(tmp_path):
+    import json
+
+    counts, _ = generate(tmp_path, customers=2, contracts=3)
+    assert counts["service_deliveries"] == 36
+    truth = json.loads((tmp_path / "ground_truth.json").read_text())
+    assert {row["scenario"] for row in truth} >= {
+        "missing_invoice", "underbilling", "unauthorized_discount", "unallocated_payment_balance",
+    }
+    for path in tmp_path.glob("*.csv"):
+        assert "scenario" not in path.read_text().splitlines()[0]

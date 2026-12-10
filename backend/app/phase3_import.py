@@ -16,6 +16,7 @@ from app.phase3_schema import metadata
 SUPPORTED_SOURCES = {
     "customers", "contracts", "billing_schedules", "service_deliveries",
     "invoices", "invoice_lines", "payments", "payment_allocations",
+    "contract_amendments", "discount_approvals", "credit_notes",
 }
 
 

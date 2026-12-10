@@ -85,8 +85,62 @@ def test_full_postgres_dataset(database,tmp_path):
                 stored=conn.scalar(select(func.sum(table.c.amount)).where(scope))
                 assert stored==expected
                 report["totals"][name]=str(stored)
-    assert report["totals"]["invoices"]==report["totals"]["invoice_lines"]==report["totals"]["payments"]==report["totals"]["payment_allocations"]
+    totals = {name: Decimal(amount) for name, amount in report["totals"].items()}
+    assert totals["invoices"] == totals["invoice_lines"]
+    assert totals["payments"] - totals["payment_allocations"] == Decimal("1125.00")
+    assert totals["invoices"] - totals["payment_allocations"] == Decimal("3000.00")
+    invoices = metadata.tables["invoices"]
+    lines = metadata.tables["invoice_lines"]
+    payments = metadata.tables["payments"]
+    allocations = metadata.tables["payment_allocations"]
+    with engine.connect() as conn:
+        for parent, child, link in ((invoices, lines, lines.c.invoice_ref),
+                                    (payments, allocations, allocations.c.payment_ref)):
+            statement = (
+                select(parent.c.reference, parent.c.amount, func.sum(child.c.amount))
+                .outerjoin(child, (child.c.organization_id == parent.c.organization_id) &
+                           (link == parent.c.reference))
+                .where(parent.c.organization_id == tenant)
+                .group_by(parent.c.reference, parent.c.amount)
+            )
+            for reference, parent_amount, child_total in conn.execute(statement):
+                expected_difference = (
+                    Decimal("75.00") if parent is payments and reference.endswith("-08")
+                    and int(reference[1:5]) % 50 == 0 else Decimal("0.00")
+                )
+                assert parent_amount - child_total == expected_difference
     truth=(tmp_path/"first"/"ground_truth.json").read_bytes()
     assert truth==(tmp_path/"second"/"ground_truth.json").read_bytes()
     report["ground_truth_sha256"]=hashlib.sha256(truth).hexdigest()
     print("PHASE3_POSTGRES_EVIDENCE "+json.dumps(report,sort_keys=True))
+
+
+def test_foundation_registry_rejects_foreign_organization(database):
+    from sqlalchemy import update
+
+    engine, (owner, outsider) = database
+    customers = metadata.tables["customers"]
+    contracts = metadata.tables["contracts"]
+    with engine.begin() as conn:
+        customer = conn.scalar(insert(customers).values(
+            organization_id=owner, reference="OWN", name="Owner customer",
+        ).returning(customers.c.id))
+        outsider_customer = conn.scalar(insert(customers).values(
+            organization_id=outsider, reference="OTHER", name="Other customer",
+        ).returning(customers.c.id))
+        contract = conn.scalar(insert(contracts).values(
+            customer_id=customer, reference=f"REGISTRY-{owner}", amount=10, currency="MYR",
+        ).returning(contracts.c.id))
+        for table_name, source in (("customer_registry", customer), ("contract_registry", contract)):
+            registry = metadata.tables[table_name]
+            with pytest.raises(IntegrityError), conn.begin_nested():
+                conn.execute(insert(registry).values(
+                    organization_id=outsider, reference="WRONG", source_id=source,
+                ))
+            conn.execute(insert(registry).values(
+                organization_id=owner, reference="RIGHT", source_id=source,
+            ))
+        with pytest.raises(IntegrityError), conn.begin_nested():
+            conn.execute(update(customers).where(customers.c.id == customer).values(organization_id=outsider))
+        with pytest.raises(IntegrityError), conn.begin_nested():
+            conn.execute(update(contracts).where(contracts.c.id == contract).values(customer_id=outsider_customer))
