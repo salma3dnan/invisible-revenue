@@ -401,8 +401,10 @@ observations. Run `python -m app.detection ORGANIZATION_ID --run-id HASH`
 to retrieve saved evidence without recalculation.
 
 The authenticated service serializes runs with the corresponding tenant's
-imports. The run key is a SHA-256 digest of the dated source snapshot,
-rule version and normalized parameters. An identical request reuses the
+imports. The run key is a SHA-256 digest of the tenant ID, dated source
+snapshot digest, rule version and normalized parameters. The source
+digest excludes internal organization IDs so equivalent snapshots can
+be compared across environments. An identical request reuses the
 existing run. A changed run keeps earlier observations intact and
 reuses finding identities for the same rule and subject within a
 tenant. Composite foreign keys prevent cross-tenant links. The latest

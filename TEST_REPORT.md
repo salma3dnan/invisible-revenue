@@ -357,3 +357,15 @@ passed 13 tests with the full-manifest case deselected in that command.
 The earlier full fixture run matched all 60 anomaly identities and
 amounts and left all 105 legitimate cases clear. Final hosted
 verification will rerun that comparison on version `1.0.1`.
+
+## Phase 4 portable fingerprint verification
+
+Version `1.0.1` passed GitHub [Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48487918796)
+and [Compose/browser acceptance](https://github.com/salma3dnan/invisible-revenue/actions/runs/48487918858).
+All 60 anomaly identities and amounts matched and all 105 legitimate
+cases remained clear. The local and hosted source digests differed
+because the snapshot included database-local organization IDs.
+Version `1.0.2` excludes those IDs from the source digest and includes
+them explicitly in each run key. Fourteen targeted local tests passed,
+including identical source fingerprints with separate tenant run IDs
+and rejection of cross-tenant lookup.

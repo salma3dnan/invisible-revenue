@@ -225,7 +225,7 @@ Document treatment of legitimate adjustments and exceptional cases.
 ## Phase 4 implementation methodology
 
 The offline engine evaluates dated source records visible through the
-selected reporting date. It stores version `1.0.1` with the effective
+selected reporting date. It stores version `1.0.2` with the effective
 parameters and the source snapshot digest. MYR inputs and outputs use
 Decimal and NUMERIC. The default variance threshold is MYR 0.01.
 

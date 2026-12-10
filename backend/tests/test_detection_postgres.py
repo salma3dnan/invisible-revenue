@@ -169,3 +169,19 @@ def test_historical_cutoff_and_demo_reset_remove_saved_detection(database, tmp_p
             for table, owner_key in ((metadata.tables["demo_tenants"], "organization_id"),
                                       (metadata.tables["organizations"], "id")):
                 conn.execute(delete(table).where(table.c[owner_key] == demo))
+
+
+def test_equal_source_fingerprints_keep_distinct_tenant_runs(database, tmp_path):
+    engine, (first, second) = database
+    for tenant in (first, second):
+        load_fixture(engine, tenant, tmp_path, customers=2, contracts=3)
+    first_token = issue_token(engine, first)
+    second_token = issue_token(engine, second)
+    policy = Policy(date(2025, 12, 31))
+
+    first_run = run_detection(engine, first, first_token, policy)
+    second_run = run_detection(engine, second, second_token, policy)
+    assert first_run["source_sha256"] == second_run["source_sha256"]
+    assert first_run["run_id"] != second_run["run_id"]
+    with pytest.raises(LookupError):
+        read_detection_run(engine, second, second_token, first_run["run_id"])

@@ -252,3 +252,12 @@ payment rules, offline run service and evidence migration. Rule version
 invoice lines created before issuance, and recognizes only settled or
 posted refund activity as a cash reduction. The architecture and
 financial rules document thresholds, assumptions and review boundaries.
+
+## Phase 4 portable fingerprint checkpoint
+
+Implementation checkpoint `d45cdb667f58bd54d1ab31626755e5ccff0136eb`
+passed both hosted workflows and the complete evaluation. Version
+`1.0.2` makes source fingerprints portable by dropping database-local
+organization IDs from the source digest. Run IDs remain tenant-specific.
+The PostgreSQL regression passes with identical data loaded under two
+different tenant IDs. The new checkpoint's hosted verification follows.

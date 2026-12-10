@@ -7,7 +7,7 @@ from collections import defaultdict
 
 ZERO = Decimal("0.00")
 CENT = Decimal("0.01")
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 
 RULES = {
     "A.UNBILLED": ("A", "Verify delivery and billing documents before issuing a corrective invoice."),

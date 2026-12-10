@@ -45,7 +45,10 @@ def _read_snapshot(conn, organization_id, policy):
     sources = {}
     for name in SOURCE_TABLES:
         table = metadata.tables[name]
-        query = sa.select(table).where(
+        # The tenant is already verified and scoped. Surrogate owner IDs
+        # must not change the digest of equivalent financial source data.
+        columns = [column for column in table.c if column.name != "organization_id"]
+        query = sa.select(*columns).where(
             table.c.organization_id == organization_id, table.c.recorded_on <= policy.as_of
         ).order_by(table.c.reference)
         source_rows[name] = [dict(row) for row in conn.execute(query).mappings()]
@@ -113,7 +116,7 @@ def run_detection(engine, organization_id, token, policy):
         _lock_tenant(conn, organization_id, token)
         snapshot, source_sha = _read_snapshot(conn, organization_id, policy)
         parameters = policy.serialized()
-        run_id = _digest([VERSION, parameters, source_sha])
+        run_id = _digest([organization_id, VERSION, parameters, source_sha])
         exists = conn.scalar(sa.select(detection_runs.c.run_id).where(
             detection_runs.c.organization_id == organization_id, detection_runs.c.run_id == run_id
         ))
