@@ -261,3 +261,30 @@ passed both hosted workflows and the complete evaluation. Version
 organization IDs from the source digest. Run IDs remain tenant-specific.
 The PostgreSQL regression passes with identical data loaded under two
 different tenant IDs. The new checkpoint's hosted verification follows.
+
+## Phase 4 handover for senior architect review
+
+- Phase 3 was accepted at implementation `459f436` and handover
+  `82c76e8`. The recovery branch `phase3-data-engineering` still points
+  to the accepted handover. `main` remains at `f20df5c`.
+- The final implementation under review is
+  [`665c23d26ac82e3cba7e2c7e42dd748ea962a7e3`](https://github.com/salma3dnan/invisible-revenue/commit/665c23d26ac82e3cba7e2c7e42dd748ea962a7e3)
+  on `phase4-detection-engine`. Detection rules use version `1.0.2`.
+- Database head is `d41a0f1d0001`, a descendant of `c31a0f1d0007`.
+  Evidence is separate from imported source tables. An observation
+  retains the rule version, calculation, source row lineage and
+  monetary classification for each run.
+- Resume from the latest published Phase 4 branch. Use Python 3.12 and
+  PostgreSQL 16. From `backend`, apply `python -m alembic upgrade head`
+  against a disposable database, set `PHASE3_TEST_DATABASE_URL` for
+  integration tests, and run `python -m pytest -q`. ARCHITECTURE.md
+  documents offline credential-based execution and run retrieval.
+- [Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48488377508)
+  and [Compose/browser acceptance](https://github.com/salma3dnan/invisible-revenue/actions/runs/48488377505)
+  passed on the implementation commit. The independent evaluation
+  reproduced 60 anomaly findings and left 105 legitimate cases clear.
+- The Phase 4 report in TEST_REPORT.md includes the acceptance matrix
+  and CI evidence. Financial rules are recorded in FINANCIAL_RULES.md.
+  Financial HTTP endpoints and the complete Revenue Evidence Dossier
+  remain outside this phase.
+- Phase 5 awaits explicit senior architect acceptance.

@@ -369,3 +369,67 @@ Version `1.0.2` excludes those IDs from the source digest and includes
 them explicitly in each run key. Fourteen targeted local tests passed,
 including identical source fingerprints with separate tenant run IDs
 and rejection of cross-tenant lookup.
+
+## Phase 4 acceptance report
+
+### Verified dataset and financial results
+
+Implementation
+[`665c23d26ac82e3cba7e2c7e42dd748ea962a7e3`](https://github.com/salma3dnan/invisible-revenue/commit/665c23d26ac82e3cba7e2c7e42dd748ea962a7e3)
+runs rule version `1.0.2`. The detector evaluated the original
+400-customer, 750-contract Phase 3 dataset in PostgreSQL 16 through
+December 31, 2025. The evaluation opened the unchanged manifest only
+after detection. Its SHA-256 was
+`a4ca5ab9c2b0ebb1d85911d6431c230a00349e06d2cc404cca1b4381da6a9283`.
+
+| Module | True positives | False positives | False negatives | Precision | Recall | Detected variance (MYR) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A — Unbilled services | 15 | 0 | 0 | 100% | 100% | 66,541.35 |
+| B — Contract underbilling | 15 | 0 | 0 | 100% | 100% | 1,500.00 |
+| C — Unauthorized discounts | 15 | 0 | 0 | 100% | 100% | 1,500.00 |
+| D — Payment reconciliation | 15 | 0 | 0 | 100% | 100% | 1,125.00 |
+
+The comparison matched finding identities and exact amounts. All 105
+legitimate examples remained clear. The 60 matched anomalies included
+45 findings totaling **MYR 69,541.35 of suspected revenue exposure** and
+15 unallocated receipt balances totaling **MYR 1,125.00 of cash**.
+Invoice receivables totaled MYR 1,500.00, all covered by documented
+payment arrangements. Verified recovery was MYR 0.00. These are staged
+synthetic results. The manifest tests unallocated balances for rule D.
+Independent cases cover potential duplicates, partial payments,
+overpayments, incorrect allocations and settled refunds.
+
+### Evidence examples
+
+The PostgreSQL small-fixture smoke run used the same seed as the
+full fixture. Saved evidence included source table, file, row number,
+reference, date and SHA-256 plus the following calculations.
+
+| Rule and subject | Observed calculation | Evidence |
+| --- | --- | --- |
+| A, `K0000-03` | MYR 2,249.06 completed and expected. MYR 0.00 invoiced after March 22, 2025. | Billing schedule, agreed terms and completed service. |
+| B, `K0000-04` | Expected MYR 2,249.06 less MYR 2,149.06 billed leaves MYR 100.00. | Billing schedule, terms, invoice and line. |
+| C, `K0000-05` | MYR 100.00 applied and MYR 0.00 authorized. | Applied discount, invoice and line with recorded policy and approval inputs. |
+| D, `K0000-08` | MYR 2,324.06 received less MYR 2,249.06 allocated leaves MYR 75.00 of unallocated cash. | Receipt and payment allocation. Exposure on this finding is zero. |
+
+### Acceptance matrix
+
+| Requirement | Result | Evidence |
+| --- | --- | --- |
+| Four financial modules and configurable rules | Passed | Rules A–D run through the authorized offline CLI and service. Reporting date, grace settings, percentage discount limit and minimum variance are part of each reproducible run. |
+| Financial precision and exposure deduplication | Passed | Decimal calculations, NUMERIC observations and cent-conserving proportional allocation. In the overlap test, MYR 30.00 of total difference was split into MYR 10.00 underbilling plus MYR 20.00 discount exposure. Duplicate and overpayment controls contributed zero exposure. |
+| Evidence and investigation status | Passed | Stored tenant finding ID, rule version, status, timestamp, inputs, calculation, classification, review action and source lineage. Local CLI execution and later retrieval returned identical observations. |
+| Idempotency and tenant isolation | Passed | Concurrent identical operations returned one persisted run. Changes to parameters preserved prior observations and reused finding IDs. Equivalent source snapshots produced equal digests but separate tenant run IDs. Credential and composite-key tests rejected cross-organization access. |
+| Historical source and schema protection | Passed | Earlier migrations and the original fixture generator were preserved. Rolling back only Phase 4 locally removed detection tables while all 34 small-fixture invoice rows remained. Upgrade reapplied cleanly. |
+| Full PostgreSQL evaluation | Passed | 60 true positives, zero false positives and negatives. Local and GitHub PostgreSQL produced the same source digest `1ff0ac03bf0180a5306df62469999d34dcd4fa8406153cf615e7ac27ce3f4db8`. |
+| Backend, PostgreSQL and frontend CI | Passed | [Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48488377508) passed 28 standard tests and 12 dedicated PostgreSQL tests. The 12 PostgreSQL tests were intentionally skipped in the standard step. Migration upgrade, foundation downgrade, re-upgrade, FastAPI readiness, Next.js build and TypeScript passed. |
+| Docker and browser | Passed | [Compose/browser run](https://github.com/salma3dnan/invisible-revenue/actions/runs/48488377505) passed with live PostgreSQL, API readiness, desktop and mobile Chromium, real screenshot artifact, volume-preserving restart and teardown. |
+| GitHub persistence and recovery | Passed | Phase 4 was created from `82c76e8`. All four code checkpoints were published to the requested branch. The Phase 3 recovery ref and `main` were verified at their prior SHAs. |
+| Phase gate | Open | Senior architect approval is required before Phase 5. |
+
+The source model lacks unique bank transaction identifiers, tax
+breakdowns, historically versioned discount policy, and a direct
+delivery-to-invoice-line relationship. Possible duplicates require
+corroboration. Approved arrangements keep their amounts in receivables
+and outside Phase 4 partial-payment findings. Production calibration,
+financial HTTP access and the full dossier UI were outside these checks.
