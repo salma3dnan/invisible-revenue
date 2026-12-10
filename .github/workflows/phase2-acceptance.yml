@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   compose-browser:
@@ -48,10 +48,12 @@ jobs:
           }
           wait_url http://127.0.0.1:8000/health/ready
           wait_url http://127.0.0.1:3000/
+          wait_url http://127.0.0.1:3000/api/health
+          wait_url http://127.0.0.1:3000/api/ready
           curl --fail --silent http://127.0.0.1:8000/health | python -c 'import sys,json;assert json.load(sys.stdin)["status"]=="ok"'
           curl --fail --silent http://127.0.0.1:8000/health/ready | python -c 'import sys,json;assert json.load(sys.stdin)["status"]=="ready"'
           docker compose exec -T api python -m alembic -c alembic.ini current | grep b02151f4a9df
-          docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT to_regclass(\x27public.contracts\x27) IS NOT NULL"' | grep t
+          docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT count(*) FROM contracts"'
           echo "Compose PostgreSQL, API and frontend smoke checks passed"
 
       - name: Install a real headless browser
@@ -77,6 +79,30 @@ jobs:
           done
           docker compose ps
           exit 1
+
+      - name: Review and publish verified real screenshots
+        if: success()
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          from struct import unpack
+          for label,width in [('desktop-1440x900.png',1440),('mobile-390x844.png',390)]:
+              path = Path('docs/design/screenshots') / label
+              data = path.read_bytes()
+              assert len(data) > 1024 and data[:8] == b'\\x89PNG\\r\\n\\x1a\\n', path
+              image_width, image_height = unpack('>II',data[16:24])
+              assert image_width == width and image_height >= (900 if width==1440 else 844), path
+              print(f'Validated genuine screenshot {path}: {image_width}x{image_height}, {len(data)} bytes')
+          PY
+          git add -- docs/design/screenshots/desktop-1440x900.png docs/design/screenshots/mobile-390x844.png
+          git diff --cached --check
+          git diff --cached --stat
+          test "$(git diff --cached --name-only | wc -l)" -eq 2
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Capture real Phase 2 desktop and mobile evidence [skip ci]"
+          git push origin HEAD:main
 
       - name: Upload real acceptance screenshots
         if: always()

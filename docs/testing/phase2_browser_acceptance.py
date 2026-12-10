@@ -26,6 +26,13 @@ with sync_playwright() as playwright:
         assert response is not None and response.status == 200, f"{label}: page not HTTP 200"
         page.locator("h1").wait_for(timeout=30000)
         page.wait_for_load_state("load")
+        connectivity = page.evaluate("""async () => {
+          const response = await fetch('/api/health', { cache: 'no-store' });
+          return { status: response.status, data: await response.json() };
+        }""")
+        assert connectivity["status"] == 200, f"{label}: frontend/backend health proxy {connectivity}"
+        assert connectivity["data"]["status"] == "ok", f"{label}: backend health payload {connectivity}"
+
         page.evaluate("document.fonts.ready")
         assert page.locator("main").count() == 1, f"{label}: missing main landmark"
         assert page.locator("header").count() == 1, f"{label}: missing header"
