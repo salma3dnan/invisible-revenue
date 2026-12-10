@@ -1,6 +1,6 @@
 # Invisible Revenue
 
-**Financial Intelligence Archive** — an evidence-led revenue assurance and investigation platform. **Current status: technical foundation, not a completed finance product.** Read `AGENTS.md`, `PROJECT_STATUS.md`, `IMPLEMENTATION_PLAN.md`, and original directives in `docs/` before development.
+**Financial Intelligence Archive** — an evidence-led revenue assurance and investigation platform. **Current status: Phase 7 core application on `phase7-core-application`.** Read `AGENTS.md`, `PROJECT_STATUS.md`, `IMPLEMENTATION_PLAN.md`, and original directives in `docs/` before development.
 
 ### Backend
 
@@ -21,7 +21,12 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Configured (not executed in the current runtime): PostgreSQL 16, Alembic initial migration on API startup, API on `http://127.0.0.1:8000`, Next.js shell on `http://127.0.0.1:3000`.
+Compose starts PostgreSQL 16, applies Alembic migrations and serves the web
+application on `http://localhost:3000` and API on `http://localhost:8000`.
+Open `/register` to set up an interactive account and organization, then
+open `/workspace` to select the organization and reach the financial
+workflow. The workspace supports source imports, detection, evidence
+review, documented corrective actions and verified settlement.
 
 ### Frontend and checks
 
@@ -32,4 +37,7 @@ npm run build
 npx tsc --noEmit
 ```
 
-`.github/workflows/ci.yml` configures backend/PostgreSQL and frontend build/typecheck checks; inspect actual GitHub Actions runs rather than assuming they pass. npm registry DNS was unreachable in the current runtime. No authentication, financial findings, real payments, live database imports or deployment are implemented. All public demonstrations must use fictional data.
+`.github/workflows/ci.yml` runs backend, PostgreSQL, migration and frontend
+checks. The Compose acceptance workflow exercises the application in
+Chromium. See [TEST_REPORT.md](TEST_REPORT.md) for acceptance evidence.
+Use fictional data in public demonstrations.

@@ -20,7 +20,7 @@ def latest_run(conn, org):
     return dict(row) if row else None
 
 
-def finding_query(org, run_id):
+def finding_query(org, run_id, *, confirmed_only=False):
     status = findings.c.investigation_status
     priority = sa.case({"critical": 0, "high": 1, "medium": 2}, value=observations.c.priority, else_=3)
     columns = [
@@ -41,6 +41,11 @@ def finding_query(org, run_id):
                      .outerjoin(accounts, accounts.c.id == review.c.assignee_id))
         .where(observations.c.organization_id == org)
     )
+    if confirmed_only:
+        statement = statement.where(review.c.confirmed_amount > ZERO,
+                                    review.c.confirmed_run_id == observations.c.run_id)
+        if not run_id:
+            return statement.subquery()
     if run_id:
         return statement.where(observations.c.run_id == run_id).subquery()
     # Historical view uses only the most recent observation of each finding.

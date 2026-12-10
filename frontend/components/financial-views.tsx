@@ -55,12 +55,12 @@ function RunNote({ run }: { run: Run }) {
   </p>;
 }
 
-function FindingsTable({ org, rows }: { org: number; rows: Finding[] }) {
+function FindingsTable({ org, rows, confirmedOnly = false }: { org: number; rows: Finding[]; confirmedOnly?: boolean }) {
   if (!rows.length) return <Empty>No findings match the current selection.</Empty>;
   return <div className="ds-table-scroll" role="region" aria-label="Findings register" tabIndex={0}>
     <table className="ds-table fin-table"><caption className="ds-sr">Persisted financial findings</caption>
       <thead><tr><th scope="col">Investigation</th><th scope="col">Classification</th><th scope="col">Priority</th>
-        <th scope="col">Status</th><th scope="col">Source and date</th><th scope="col" className="ds-number">Variance</th></tr></thead>
+        <th scope="col">Status</th><th scope="col">Source and date</th><th scope="col" className="ds-number">{confirmedOnly ? 'Confirmed amount' : 'Variance'}</th></tr></thead>
       <tbody>{rows.map((finding) => <tr key={finding.finding_id}>
         <th scope="row"><a href={caseLink(org, finding)}>{findingName(finding)}</a>
           <small className="ds-reference">{finding.subject_reference}</small></th>
@@ -69,7 +69,7 @@ function FindingsTable({ org, rows }: { org: number; rows: Finding[] }) {
         <td>{label(finding.investigation_status)}</td>
         <td>{finding.evidence.source_references[0]?.source_file ?? label(finding.subject_table)}
           <small className="ds-reference">{finding.reporting_date}</small></td>
-        <td className="ds-number fin-money">{money(finding.discrepancy)}</td>
+        <td className="ds-number fin-money">{money(confirmedOnly ? finding.confirmed_amount : finding.discrepancy)}</td>
       </tr>)}</tbody>
     </table>
   </div>;
@@ -91,7 +91,7 @@ export async function Executive({ org }: ViewProps) {
   const root = base(org);
   const controls: [string, string | null, string][] = [
     ['Suspected revenue exposure', data.suspected_exposure, `${root}/findings?classification=suspected_revenue_exposure`],
-    ['Confirmed leakage', data.confirmed_exposure, `${root}/recovery`],
+    ['Confirmed leakage', data.confirmed_exposure, `${root}/findings?scope=confirmed&run=all`],
     ['Verified recovered revenue', data.verified_recovery, `${root}/recovery`],
     ['Outstanding receivables', data.outstanding_receivables, `${root}/findings?module=D`],
     ['Unallocated cash', data.unallocated_cash, `${root}/findings?classification=unallocated_cash`],
@@ -116,19 +116,22 @@ export async function Executive({ org }: ViewProps) {
 }
 
 export async function Findings({ org, query }: ViewProps) {
-  const filters = selections(query, ['run', 'search', 'module', 'classification', 'priority', 'status', 'sort', 'offset']);
+  const filters = selections(query, ['run', 'search', 'module', 'classification', 'priority', 'status', 'scope', 'sort', 'offset']);
   const [data, runs] = await Promise.all([
     financial<Page<Finding> & { run_id: string | null }>(org, href('findings', filters)),
     financial<Page<Run>>(org, 'runs?limit=30'),
   ]);
   const target = `${base(org)}/findings`;
   const active = runs.items.find((run) => run.run_id === data.run_id);
+  const confirmedOnly = filters.scope === 'confirmed';
   return <section>
-    {active ? <RunNote run={active} /> : <p className="fin-context">{data.run_id === 'all' ? 'Most recent observation per investigation across all runs.' : 'No run selected.'}</p>}
+    {confirmedOnly && <p className="fin-context">Confirmed amounts are shown with the reviewed observation.</p>}
+    {active ? <RunNote run={active} /> : <p className="fin-context">{data.run_id === 'all' ? (confirmedOnly ? 'All detection runs.' : 'Most recent observation per investigation across all runs.') : 'No run selected.'}</p>}
     <form method="get" action={target} className="fin-form fin-filters">
+      {confirmedOnly && <input type="hidden" name="scope" value="confirmed" />}
       <FieldInput title="Search reference or rule" name="search" defaultValue={filters.search} required={false} />
       <Choice title="Detection run" name="run" defaultValue={filters.run} required={false}
-        options={[{value:'', text:'Latest run'}, {value:'all', text:'All investigations'}, ...runs.items.map((run) =>
+        options={[{value:'', text:confirmedOnly ? 'All reviewed observations' : 'Latest run'}, {value:'all', text:'All detection runs'}, ...runs.items.map((run) =>
           ({value:run.run_id, text:`${run.reporting_date} · ${short(run.run_id)}`}))]} />
       <Choice title="Module" name="module" defaultValue={filters.module} required={false}
         options={[{value:'',text:'All modules'}, ...Object.entries(ruleTitles).map(([value,text])=>({value,text}))]} />
@@ -142,7 +145,7 @@ export async function Findings({ org, query }: ViewProps) {
       <Choice title="Sort by" name="sort" defaultValue={filters.sort ?? 'priority'} options={choices(['priority','amount','date'])} />
       <div className="fin-actions"><button className="ds-button" data-variant="primary">Apply filters</button><a href={target}>Clear</a></div>
     </form>
-    <FindingsTable org={org} rows={data.items} />
+    <FindingsTable org={org} rows={data.items} confirmedOnly={confirmedOnly} />
     <Pager path={target} values={filters} next={data.next_offset} />
   </section>;
 }

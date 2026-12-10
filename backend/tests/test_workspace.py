@@ -134,6 +134,11 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     assert overlap_denied.status_code == 409 and "already supports confirmed exposure" in overlap_denied.text
     result = owner.get(root + "/overview").json()
     assert result["confirmed_exposure"] == "150.00"
+    [confirmed] = owner.get(root + "/findings", params={"scope": "confirmed"}).json()["items"]
+    assert confirmed["finding_id"] == case.rsplit("/", 1)[-1]
+    assert confirmed["run_id"] == run.json()["run_id"]
+    assert confirmed["confirmed_amount"] == "150.00"
+    assert confirmed["investigation_status"] == "closed"
     assert overlap["finding_id"] not in {row["finding_id"] for row in result["priority_findings"]}
 
     with identity_engine.begin() as conn:

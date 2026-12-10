@@ -122,6 +122,7 @@ def read_findings(request: Request, org: OrganizationID, run: RunQuery = None,
                   classification: Annotated[str | None, Query(max_length=50)] = None,
                   priority: Literal["critical", "high", "medium", "low"] | None = None,
                   status: Literal["open", "in_review", "confirmed", "dismissed", "closed"] | None = None,
+                  scope: Literal["confirmed"] | None = None,
                   sort: Literal["priority", "amount", "date"] = "priority", offset: Offset = 0, limit: Limit = 25):
     with scoped(request, org) as (conn, _):
         latest = queries.latest_run(conn, org)
@@ -130,8 +131,9 @@ def read_findings(request: Request, org: OrganizationID, run: RunQuery = None,
                 detection_runs.c.organization_id == org, detection_runs.c.run_id == run))
             if not valid:
                 raise HTTPException(404, "Detection run not found.")
-        active = run or (latest["run_id"] if latest else None)
-        source = queries.finding_query(org, None if active == "all" else active)
+        default_run = "all" if scope else latest["run_id"] if latest else None
+        active = run or default_run
+        source = queries.finding_query(org, None if active == "all" else active, confirmed_only=scope == "confirmed")
         statement = sa.select(source)
         for field, value in ((source.c.classification, classification), (source.c.priority, priority),
                              (source.c.investigation_status, status)):
@@ -142,7 +144,8 @@ def read_findings(request: Request, org: OrganizationID, run: RunQuery = None,
         if search:
             statement = statement.where(sa.or_(*(field.icontains(search, autoescape=True)
                 for field in (source.c.subject_reference, source.c.rule_code, source.c.finding_id))))
-        order = {"priority": source.c.priority_order, "amount": source.c.discrepancy.desc(),
+        amount = source.c.confirmed_amount if scope == "confirmed" else source.c.discrepancy
+        order = {"priority": source.c.priority_order, "amount": amount.desc(),
                  "date": source.c.detected_at.desc()}[sort]
         return wire({**queries.page(conn, statement.order_by(order, source.c.finding_id), offset, limit),
                      "run_id": active})

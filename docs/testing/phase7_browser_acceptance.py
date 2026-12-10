@@ -123,6 +123,13 @@ with sync_playwright() as playwright, TemporaryDirectory() as fixture_directory:
     expect(page.get_by_text("Recovery verified from the payment allocation.")).to_be_visible()
     capture("dossier")
 
+    page.get_by_role("link", name="Executive overview", exact=True).click()
+    page.get_by_role("link", name="Confirmed leakage", exact=True).click()
+    expect(page.get_by_role("columnheader", name="Confirmed amount")).to_be_visible()
+    expect(page.get_by_role("row").filter(has_text="K0000-03")).to_contain_text("MYR 150.00")
+    page.get_by_role("link", name="Unbilled services").click()
+    expect(page).to_have_url(case_url)
+
     page.get_by_role("link", name="Recovery", exact=True).click()
     expect(page.get_by_role("heading", name="Verified settlement register")).to_be_visible()
     expect(page.get_by_role("link", name=re.compile("DEMO-AL"))).to_be_visible()

@@ -477,7 +477,7 @@ later rule classification from reserving an already confirmed schedule.
 | Resource under the organization root | Operations |
 | --- | --- |
 | `overview` | Current reporting run, explicit cash/exposure buckets, case priorities, import freshness and actor-attributed activity |
-| `findings`, `findings/{id}`, `findings/{id}/history` | Filtered register, current review aligned with selected immutable observation, and paginated audit history |
+| `findings`, `findings/{id}`, `findings/{id}/history` | Filtered register, confirmed exposure linked to its reviewed observation, current review, and paginated audit history |
 | `findings/{id}/{transition,assignment,notes,evidence-review,corrections,recoveries}` | Owner-only mutations. Confirmation checks the latest case observation and its exposure. Settlement attestation links persisted receipt, allocation and corrective invoice. |
 | `recoveries` | Verified event register, confirmed and remaining amounts |
 | `records`, `records/document`, `records/related` | Scoped customer, contract and evidence reads and related records |
