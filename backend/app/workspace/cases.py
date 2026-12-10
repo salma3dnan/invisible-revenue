@@ -229,14 +229,19 @@ def verify_recovery(conn, organization_id, case, actor_id, correction_id, alloca
         return conn.scalar(select(func.coalesce(func.sum(table.c.amount), ZERO)).where(
             table.c.organization_id == organization_id, *conditions))
 
+    as_of = now().date()
     invoice_paid = total(allocations, allocations.c.invoice_ref == invoice["reference"],
-                         allocations.c.status.in_(ACTIVE_ALLOCATIONS))
+                         allocations.c.status.in_(ACTIVE_ALLOCATIONS),
+                         allocations.c.recorded_on.between(invoice["recorded_on"], as_of))
     receipt_allocated = total(allocations, allocations.c.payment_ref == receipt["reference"],
-                              allocations.c.status.in_(ACTIVE_ALLOCATIONS))
+                              allocations.c.status.in_(ACTIVE_ALLOCATIONS),
+                              allocations.c.recorded_on.between(receipt["recorded_on"], as_of))
     credit = total(credits, credits.c.invoice_ref == invoice["reference"],
-                   credits.c.status.in_(("issued", "approved", "posted")))
+                   credits.c.status.in_(("issued", "approved", "posted")),
+                   credits.c.recorded_on.between(invoice["recorded_on"], as_of))
     refund = total(refunds, refunds.c.payment_ref == receipt["reference"],
-                   refunds.c.status.in_(("paid", "posted", "settled")))
+                   refunds.c.status.in_(("paid", "posted", "settled")),
+                   refunds.c.recorded_on.between(receipt["recorded_on"], as_of))
     if invoice_paid > invoice["amount"] - credit or receipt_allocated > receipt["amount"] - refund:
         raise HTTPException(422, "Reconcile overapplications, credit notes or refunds before verifying recovery.")
     possible_duplicate = conn.scalar(select(payments.c.reference).join(
@@ -245,7 +250,8 @@ def verify_recovery(conn, organization_id, case, actor_id, correction_id, alloca
         payments.c.organization_id == organization_id, payments.c.reference != receipt["reference"],
         payments.c.customer_ref == receipt["customer_ref"], payments.c.recorded_on == receipt["recorded_on"],
         payments.c.amount == receipt["amount"], payments.c.status.in_(RECEIVED),
-        allocations.c.status.in_(ACTIVE_ALLOCATIONS), allocations.c.invoice_ref == invoice["reference"]).limit(1))
+        allocations.c.status.in_(ACTIVE_ALLOCATIONS), allocations.c.invoice_ref == invoice["reference"],
+        allocations.c.recorded_on.between(max(receipt["recorded_on"], invoice["recorded_on"]), as_of)).limit(1))
     if possible_duplicate:
         raise HTTPException(422, "Resolve the possible duplicate receipt before verifying recovery.")
     remaining = Decimal(case_review["confirmed_amount"]) - total_recovered(conn, organization_id, finding_id)

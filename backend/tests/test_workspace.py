@@ -3,6 +3,7 @@ import base64
 import csv
 import io
 from decimal import Decimal
+from datetime import timedelta
 from concurrent.futures import ThreadPoolExecutor
 
 from sqlalchemy import select, update
@@ -33,6 +34,14 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     assert outsider.post(root + "/runs", json={"as_of": "2025-12-31"}).status_code == 404
     assert owner.get(root + "/overview").json()["run"] is None
     assert owner.get(root + "/overview").headers["Cache-Control"] == "private, no-store"
+    assert client().post(root + "/imports", json={}).status_code == 401
+    assert outsider.post(root + "/imports", json={}).status_code == 404
+    assert owner.post(root + "/imports", headers={"Origin": "https://foreign.invalid"}, json={}).status_code == 403
+    assert owner.post(root + "/imports", headers={"Content-Type": "text/plain"}, content="{}").status_code == 415
+    assert owner.post(root + "/imports", content=b"x" * ((api.MAX_BYTES + 2) // 3 * 4 + 32769)).status_code == 413
+    invalid = owner.post(root + "/imports", json={"table": "customers", "filename": "input.csv", "content": "!"})
+    assert invalid.status_code == 422 and invalid.headers["Cache-Control"] == "private, no-store"
+
 
     def upload(table, content, commit=True, mapping=None, expected=200):
         response = owner.post(root + "/imports", json={
@@ -127,6 +136,8 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     assert owner.get(root + "/recoveries").json()["verified_amount"] == "0.00"
     upload("payments", f"reference,customer_ref,amount,recorded_on,status,currency\nCOR-P,C0000,150,{day},received,MYR\n".encode())
     upload("payment_allocations", f"reference,payment_ref,invoice_ref,amount,recorded_on,status,currency\nCOR-A,COR-P,COR-1,150,{day},allocated,MYR\n".encode())
+    tomorrow = (now().date() + timedelta(days=1)).isoformat()
+    upload("refunds", f"reference,payment_ref,amount,recorded_on,status,currency\nRF-FUTURE,COR-P,150,{tomorrow},posted,MYR\n".encode())
     recovery = {"correction_id": action.json()["id"], "allocation_ref": "COR-A",
                 "attestation": "Matched the received cash to the corrective invoice."}
     result = owner.post(case + "/recoveries", json=recovery)
@@ -208,6 +219,15 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     [pending] = owner.get(root + "/reconciliation").json()["items"]
     assert pending["status"] == "unresolved" and pending["pending_amount"] == "0.00"
     upload("refunds", f"reference,payment_ref,amount,recorded_on,status,currency\nRF-POSTED,COR-P,40,{day},posted,MYR\n".encode())
+    upload("payment_allocations", f"reference,payment_ref,invoice_ref,amount,recorded_on,status,currency\nSHARED,COR-P,COR-2,1,{day},allocated,MYR\n".encode())
+    [ambiguous] = owner.post(root + "/reconciliation", json={}).json()["items"]
+    assert ambiguous["reason"] == "shared_receipt_refund" and ambiguous["deducted"] == "0.00"
+    from app.workspace.schema import metadata
+    allocations = metadata.tables["payment_allocations"]
+    with identity_engine.begin() as conn:
+        conn.execute(update(allocations).where(allocations.c.organization_id == org,
+            allocations.c.reference == "SHARED").values(status="voided"))
+
     def reconcile(_):
         return owner.post(root + "/reconciliation", json={}).json()["items"][0]
 
@@ -239,8 +259,6 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     assert owner.get(root + "/overview").json()["run"]["run_id"] == later.json()["run_id"]
 
     # Simulate a source-system void recorded against the existing allocation reference.
-    from app.workspace.schema import metadata
-    allocations = metadata.tables["payment_allocations"]
     with identity_engine.begin() as conn:
         conn.execute(update(allocations).where(allocations.c.organization_id == org,
             allocations.c.reference == "COR-A").values(status="voided"))
@@ -254,3 +272,9 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     assert owner.get(case).status_code == 200
     assert owner.post(case + "/notes", json={"text": "Unauthorized role"}).status_code == 403
     assert owner.post(root + "/runs", json={"as_of": "2025-12-31"}).status_code == 403
+
+    assert owner.get(frozen_path).status_code == 200
+    assert owner.post(root + "/reports", json={}).status_code == 403
+    assert owner.post(root + "/reconciliation", json={}).status_code == 403
+    assert owner.post(root + "/imports", json={}).status_code == 403
+    assert owner.get(csv_path, params={"kind": "findings", "format": "csv"}).status_code == 200

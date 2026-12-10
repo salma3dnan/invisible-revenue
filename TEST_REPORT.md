@@ -691,3 +691,9 @@ Phase 7 handover `5c889b2d60b0284f55035c977eda66320937c264`.
 | Report creation | [Desktop](docs/design/screenshots/phase8-report-index-desktop.png) |
 | Saved report and exports | [Desktop](docs/design/screenshots/phase8-report-desktop.png) · [Tablet](docs/design/screenshots/phase8-report-tablet.png) · [Mobile](docs/design/screenshots/phase8-report-mobile.png) |
 | Organization audit history | [Mobile](docs/design/screenshots/phase8-audit-mobile.png) |
+
+## Phase 9 findings register
+
+| ID | Severity | Component | Reproduction and evidence | Root cause and correction | Retest |
+| --- | --- | --- | --- | --- | --- |
+| QA-01 | High | Recovery verification | Import a corrective invoice, a funded receipt and a posted refund dated tomorrow. Phase 8 returned HTTP 422 for today's verified settlement. | The aggregate checks included future and pre-document source movements. The verification now applies eligible posting windows, including to duplicate-application checks. | SQLite and PostgreSQL workflow tests returned 201 after the fix. The fixture also exercises shared-receipt ambiguity. |

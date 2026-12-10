@@ -87,6 +87,11 @@ def test_accepted_manifest_evaluation(database, tmp_path):
     assert len(legitimate) == 105
     assert not ({reference for findings in actual.values() for _, reference in findings} & legitimate)
     assert actual == expected
+    assert run["source_sha256"] == "1ff0ac03bf0180a5306df62469999d34dcd4fa8406153cf615e7ac27ce3f4db8"
+    assert run["summary"]["findings_by_module"] == {"A": 15, "B": 15, "C": 15, "D": 15}
+    assert run["summary"]["suspected_revenue_exposure"] == "69541.35"
+    assert run["summary"]["outstanding_receivables"] == "1500.00"
+    assert run["summary"]["variances_by_classification"]["unallocated_cash"] == "1125.00"
     assert run["summary"]["verified_recovered_revenue"] == "0.00"
 
 

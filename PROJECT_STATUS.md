@@ -430,3 +430,12 @@ The [Phase 8 acceptance matrix](TEST_REPORT.md#phase-8-acceptance-matrix)
 links hosted verification, the accepted financial fingerprint,
 known limitations and the screenshot gallery. Phase 9 awaits
 explicit senior architect acceptance.
+
+## Phase 9 financial QA checkpoint
+
+Phase 9 starts at the accepted Phase 8 handover `7ab9e8e` on
+`phase9-quality-assurance`. The first regression reproduced a
+future-dated refund incorrectly blocking a currently funded recovery.
+Recovery verification now excludes allocations, credits and refunds
+outside their eligible posting windows. The accepted financial
+fingerprint and control totals are explicit assertions in PostgreSQL CI.
