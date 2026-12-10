@@ -90,7 +90,7 @@ jobs:
           for label,width in [('desktop-1440x900.png',1440),('mobile-390x844.png',390)]:
               path = Path('docs/design/screenshots') / label
               data = path.read_bytes()
-              assert len(data) > 1024 and data[:8] == b'\\x89PNG\\r\\n\\x1a\\n', path
+              assert len(data) > 1024 and data[:8] == b'\x89PNG\r\n\x1a\n', path
               image_width, image_height = unpack('>II',data[16:24])
               assert image_width == width and image_height >= (900 if width==1440 else 844), path
               print(f'Validated genuine screenshot {path}: {image_width}x{image_height}, {len(data)} bytes')
