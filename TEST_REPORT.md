@@ -45,3 +45,25 @@ Foundation-only preservation checkpoint. Python runtime with installed pytest/Fa
 | Exact historical SHA upload | Inspected official GitHub connector write contracts | NOT EXECUTED: no authenticated native push or raw Git commit-object import; reconstructing commits would change SHA |
 
 GitHub write authorization is now present, but no remote commit was created. The earlier reported `push: false` reflects the previous account connection and is superseded. Exact original commit history must be preserved during a future authenticated Git transport operation; no force push, history rewrite, or next-phase implementation is authorized here.
+
+
+
+## 2026-12-10 — Resumed foundation verification
+Baseline remote reference was read through official GitHub API: `main=0c869f7532fdc9f4dbb394f257ac84af5e1e066d`. Local repository originally clean; prior commits `984ab04` and `204196e` intact. Python 3.13.5, Node 22.16.0, npm 10.9.2; Docker and `psql` missing.
+
+| Verification | Command/method | Result |
+|---|---|---|
+| Baseline health test | `cd backend && python -m pytest -q` before changes | PASS 1/1 |
+| Baseline Alembic | Fresh SQLite `python -m alembic -c alembic.ini upgrade head` then `current` | PASS `b02151f4a9df` |
+| Resumed backend tests | `cd backend && python -m pytest -q` | PASS 8/8 including new readiness, model/Decimal/NUMERIC and upgrade-downgrade tests |
+| Python syntax | `python -m compileall -q backend/app backend/tests` | PASS |
+| YAML parsing | Python `yaml.safe_load` on Compose and CI files | PASS parse; not runtime execution |
+| Diff check | `git diff --check` | PASS locally |
+| npm install | `npm install --ignore-scripts --no-audit --no-fund --fetch-retries=0 --fetch-timeout=7000` | BLOCKED: DNS EAI_AGAIN for registry.npmjs.org |
+| Frontend build/typecheck | `npm run build`, `npx tsc --noEmit` | NOT EXECUTED; package install blocked |
+| Real PostgreSQL migration and readiness | Compose/PG server | NOT EXECUTED locally; GitHub Actions configured |
+| Docker Compose | `docker compose up --build` | NOT EXECUTED; no Docker binary |
+| Playwright screenshots / accessibility | Browser against running Next.js | NOT EXECUTED; no app build |
+| Financial engine, auth and org isolation | Real features | NOT IMPLEMENTED / NOT TESTED |
+
+No production verification, financial precision/recall metrics, deployment, licensed photo artifacts or browser screenshot claims. GitHub CI is a new configuration, not an observed pass at time of documentation update. Initial schema/financial rules unchanged.

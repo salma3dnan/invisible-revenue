@@ -280,3 +280,14 @@ Do not connect real bank accounts or process real payments.
 
 ---
 
+
+
+
+## Implemented technical foundation supplement — 2026-12-10
+The product remains a modular monolith in foundation stage. Existing migration `b02151f4a9df` creates `organizations`, `customers` and `contracts` only. The remaining authorized schema entities are still planned, not implemented. Contract references are currently globally unique, and contracts have no direct organization ownership field; a careful backwards-compatible migration with server-side tenant controls is required before exposing contract data APIs.
+
+**API contracts:** `GET /health` returns HTTP 200 `{"status":"ok","service":"invisible-revenue"}` as database-independent liveness. `GET /health/ready` executes `SELECT 1` against the explicitly configured `DATABASE_URL`, returning HTTP 200 `{"status":"ready","service":"invisible-revenue"}` or HTTP 503 `{"detail":"Database not ready"}`. Errors must never expose credentials. These endpoints are health checks, not user/business data access.
+
+`app.config` rejects missing database configuration; `app.db` provides a lazy SQLAlchemy engine with pre-ping and a session generator for future authenticated endpoints. Compose declares PostgreSQL 16, waits for DB health, runs Alembic when starting the API and publishes only localhost API/frontend ports; Docker is development-only. GitHub Actions is configured for real PostgreSQL migration plus pytest, and Next.js build/TypeScript check. Workflow configuration does not establish successful execution.
+
+Frontend has typed Next.js App Router, metadata and editorial placeholder with original approved palette; no fabricated financial data. Financial engine, auth, organization isolation, full import schema, licensed photographs and browser verification remain deferred. Local env example contains disposable demonstration credentials and must not be reused in production.

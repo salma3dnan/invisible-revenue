@@ -34,3 +34,14 @@ Foundation preservation, backup verification, GitHub access diagnosis, and rerun
 - **Persistence outcome:** GitHub authentication and authorization verified; exact-history GitHub upload **not performed**. The local foundation and both original commits remain intact. Do not claim GitHub persistence.
 - The existing 29 tracked files and all eight root documents are preserved. This report-only follow-up is an additive commit and does not modify either original commit or product implementation.
 - Next authorized task: use an authenticated Git-capable environment to push the original history without force/rebase/rewrite; verify remote SHA, full tree, and required documents. Stop for architect review rather than begin the next development phase.
+
+
+
+## 2026-12-10 — Foundation development continuation (supersedes old GitHub blockers)
+**Authorized scope:** Complete and test the existing technical foundation; no next major development phase. **Source of truth:** GitHub `salma3dnan/invisible-revenue`, baseline remote `main=0c869f7532fdc9f4dbb394f257ac84af5e1e066d`. The original `204196e` commit and eight mandatory documents were independently verified on the remote before modifications. Historical assertions that this repository is empty or lacks write access are obsolete.
+
+**Implementation:** Explicit `DATABASE_URL`, lazy database engine/session helper, `GET /health/ready` safe 503 response, app-configured Dockerfiles and Compose health-dependencies, a GitHub Actions PostgreSQL-backend/Next.js-frontend CI definition, frontend TypeScript/Next.js configuration, restrained editorial foundation-only shell, tests of monetary NUMERIC typing and initial SQLite schema/migration round-trip, and updated foundation docs and visual/asset research. Existing initial Alembic migration and original financial methodology unchanged. No real customer records, detections, payments, authentications or recovered money have been implemented or claimed.
+
+**Observed tests and blockers:** `python -m pytest -q` passed 8 tests; SQLite upgrade/downgrade passed; Python compileall and YAML parse passed. `npm install` failed with `EAI_AGAIN registry.npmjs.org`; no frontend build/browser verification. Docker and PostgreSQL server are absent locally; PostgreSQL/Compose services are configured, not executed. CI result must be checked on GitHub after publication. Photography not acquired or licensed for use. Contract multi-tenancy and user authentication are incomplete and require a future separately approved migration/security phase. Local native `git push` still fails DNS, so changes are to be committed to existing history through the connected official GitHub connector and independently checked.
+
+**Checkpoint:** Pending infrastructure and build verification, then architect review. Do not advance into data engineering on this evidence alone.

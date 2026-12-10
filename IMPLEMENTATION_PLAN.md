@@ -449,3 +449,21 @@ Do not proceed beyond the review checkpoint until instructed.
 
 ---
 
+
+
+
+## Technical foundation review gate (2026-12-10)
+Authorized work is limited to the existing initial technical foundation, not data engineering, detection, investigation case management or the fully designed landing page.
+
+| Acceptance criterion | Status | Evidence / outstanding work |
+|---|---|---|
+| Original Git commits and eight root documents | Verified at session start | Remote `main=0c869f7`; ancestor `204196e` preserved |
+| Python API and readiness endpoint | Local pass | 8 pytest tests, including DB readiness and credential redaction |
+| Original Alembic revision and initial schema | SQLite pass | Upgrade/downgrade verified; PostgreSQL required for full acceptance |
+| PostgreSQL Compose services | Configured only | Docker executable/server unavailable locally |
+| GitHub Actions backend and web CI | Configured only | Requires actual GitHub Actions workflow result |
+| Next.js frontend / TypeScript | Configured only | npm package registry DNS error prevents local install/build |
+| Financial Intelligence Archive research | Documented | Photography not acquired/approved; browser visual tests not executed |
+| Auth, complete schema, detection, recovery | Explicitly deferred | Must not be represented as implemented |
+
+Stop for architect review after verifiable publication; do not mark Phase 2 complete without PostgreSQL, Docker and web build checks.

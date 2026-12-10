@@ -523,3 +523,12 @@ Stop at the authorized review checkpoint.
 Do not begin uncontrolled full-product implementation.
 
 Read all eight root documents before changes. Run `cd backend && python -m pytest -q` for backend tests. Never commit secrets.
+
+
+
+## Foundation continuation — commands and safety (2026-12-10)
+Read both original directives, all eight root documents, Git status and migration before editing. Preserve original commit `204196ebb26cf7aa48978d9c3ac9092b69c0cc03` as an ancestor of all future work. Never force-push or commit secrets.
+
+Backend: `cd backend && python -m pytest -q`. Migration: `cd backend && DATABASE_URL=sqlite:////tmp/ir-smoke.sqlite3 python -m alembic -c alembic.ini upgrade head` (SQLite smoke only). Frontend: `cd frontend && npm install --no-audit --no-fund && npm run build && npx tsc --noEmit`. Local Docker after copying and replacing `.env.example` to ignored `.env`: `docker compose up --build`. These commands are prerequisites, not automatically successful claims.
+
+Security: use Decimal/NUMERIC for financial amounts; do not expose tenant data before authenticated organization isolation. Keep the Financial Intelligence Archive palette and original design direction, and never invent findings, test results or licensed image assets. Record commands and outcomes in TEST_REPORT.md after each task.
