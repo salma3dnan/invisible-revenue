@@ -33,9 +33,13 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m pytest -q
       - run: python -m alembic -c alembic.ini upgrade head
+      - run: python -m alembic -c alembic.ini downgrade b02151f4a9df
+      - run: python -m alembic -c alembic.ini upgrade head
       - name: Verify PostgreSQL migration and readiness
         run: |
           python - <<'PY'
+          from alembic.config import Config
+          from alembic.script import ScriptDirectory
           from sqlalchemy import create_engine, inspect, text
           from app.config import database_url
           from fastapi.testclient import TestClient
@@ -43,7 +47,7 @@ jobs:
           engine = create_engine(database_url())
           assert {"organizations", "customers", "contracts"}.issubset(set(inspect(engine).get_table_names()))
           with engine.connect() as conn:
-              assert conn.execute(text('SELECT version_num FROM alembic_version')).scalar_one() == 'c31a0f1d0001'
+              assert conn.execute(text('SELECT version_num FROM alembic_version')).scalar_one() == ScriptDirectory.from_config(Config('alembic.ini')).get_current_head()
           assert TestClient(app).get('/health/ready').status_code == 200
           print('PostgreSQL migration and readiness passed')
           PY

@@ -22,12 +22,28 @@ def run_alembic(database_url: str, *args: str) -> subprocess.CompletedProcess[st
 
 
 def test_initial_migration_roundtrip(tmp_path):
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    head = ScriptDirectory.from_config(Config(str(BACKEND / "alembic.ini"))).get_current_head()
     url = f"sqlite:///{tmp_path / 'migration.sqlite3'}"
-    run_alembic(url, "upgrade", "head")
     engine = create_engine(url)
-    assert {"organizations", "customers", "contracts"}.issubset(set(inspect(engine).get_table_names()))
-    with engine.connect() as connection:
-        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "b02151f4a9df"
+    def check(revision, present, absent=()):
+        assert set(present).issubset(inspect(engine).get_table_names())
+        assert not set(absent).intersection(inspect(engine).get_table_names())
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == revision
+    foundation = {"organizations", "customers", "contracts"}
+    financial = {"invoices", "payments", "payment_allocations", "billing_schedules"}
+    run_alembic(url, "upgrade", "b02151f4a9df")
+    check("b02151f4a9df", foundation, financial)
+    run_alembic(url, "upgrade", "c31a0f1d0001")
+    check("c31a0f1d0001", foundation | financial)
+    run_alembic(url, "upgrade", "head")
+    check(head, foundation | financial)
+    run_alembic(url, "downgrade", "b02151f4a9df")
+    check("b02151f4a9df", foundation, financial)
+    run_alembic(url, "upgrade", "head")
+    check(head, foundation | financial)
     run_alembic(url, "downgrade", "base")
-    assert not ({"organizations", "customers", "contracts"} & set(inspect(engine).get_table_names()))
+    assert not (foundation | financial).intersection(inspect(engine).get_table_names())
     engine.dispose()
