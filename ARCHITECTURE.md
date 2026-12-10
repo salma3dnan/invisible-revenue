@@ -379,3 +379,14 @@ The authorized quality report counts accepted and rejected imports and
 reconciles per-invoice line totals and per-payment allocation totals.
 It reports accounting control balances and missing children. Exposure
 classification is a later phase.
+
+## Phase 4 detection architecture
+
+An authorized offline service reads one organization's dated source
+records while holding its existing import lock. Pure rule functions
+produce findings with monetary inputs and source lineage. A run
+fingerprint combines the visible source snapshot, rule versions and
+parameters. Stable tenant-scoped finding identities link observations
+across snapshots without replacing previous evidence. Detection leaves
+the financial source rows intact. The independent evaluation reads the
+Phase 3 manifest only after the detection service has returned.

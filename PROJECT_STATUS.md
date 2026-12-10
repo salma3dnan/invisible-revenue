@@ -223,3 +223,11 @@ Phase 4 detection engine remain outside this implementation.
   `python -m pytest -q`. The seed workflow is in ARCHITECTURE.md.
 - **Next authorized action:** Senior architect review of the Phase 3
   implementation and verification. Phase 4 awaits explicit approval.
+
+## Phase 4 authorization and billing rules checkpoint
+
+The senior architect accepted Phase 3 implementation `459f436` and
+handover `82c76e8`. Work proceeds on `phase4-detection-engine`, created
+from the handover commit. Rules A–C now calculate deterministic billing
+and discount findings with Decimal values and source evidence. Payment
+reconciliation, persistence, and full fixture evaluation are in progress.

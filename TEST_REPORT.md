@@ -326,3 +326,10 @@ is `b02151f4a9df → c31a0f1d0001 → 0002 → 0003 → 0004 → 0005 → 0006 �
 The final runs tested the implementation commit cited above. This
 documentation-only handover records those results. No production
 deployment or performance/load capacity assessment was executed.
+
+## Phase 4 billing rules checkpoint
+
+Three targeted rule tests passed. They cover the inclusive end of the
+billing grace period, approved cancellations, amended and partially
+billed obligations, approved credits and discounts, overlap, and exact
+cent attribution. No dataset performance claim was made at this checkpoint.
