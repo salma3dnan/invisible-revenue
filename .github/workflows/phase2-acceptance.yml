@@ -1,7 +1,7 @@
 name: Phase 2 Compose and browser acceptance
 on:
   push:
-    branches: [main, phase3-data-engineering, phase4-detection-engine]
+    branches: [main, phase3-data-engineering, phase4-detection-engine, phase5-design-system]
   workflow_dispatch:
 
 permissions:
@@ -62,7 +62,9 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Inspect desktop and mobile layouts and capture real screenshots
-        run: python docs/testing/phase2_browser_acceptance.py
+        run: |
+          python docs/testing/phase2_browser_acceptance.py
+          python docs/testing/phase5_browser_acceptance.py
 
       - name: Verify safe stop and restart with the existing volume
         run: |

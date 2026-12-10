@@ -288,3 +288,10 @@ different tenant IDs. The new checkpoint's hosted verification follows.
   Financial HTTP endpoints and the complete Revenue Evidence Dossier
   remain outside this phase.
 - Phase 5 awaits explicit senior architect acceptance.
+
+## Phase 5 design system checkpoint
+
+The senior architect accepted Phase 4 at implementation `665c23d` and
+handover `fa3b94d`. Phase 5 branches from that handover. The internal
+`/design-system` route presents synthetic examples and reusable archive
+components. Local and hosted verification are in progress.

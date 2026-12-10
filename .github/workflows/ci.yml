@@ -1,7 +1,7 @@
 name: Foundation checks
 on:
   push:
-    branches: [main, phase3-data-engineering, phase4-detection-engine]
+    branches: [main, phase3-data-engineering, phase4-detection-engine, phase5-design-system]
   pull_request:
 jobs:
   backend:

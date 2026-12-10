@@ -433,3 +433,10 @@ delivery-to-invoice-line relationship. Possible duplicates require
 corroboration. Approved arrangements keep their amounts in receivables
 and outside Phase 4 partial-payment findings. Production calibration,
 financial HTTP access and the full dossier UI were outside these checks.
+
+## Phase 5 showcase checkpoint
+
+The browser suite exercises the showcase at 1440, 1280, 768 and 390 CSS
+pixels. It checks the focus path, dialogs, filters, sorting, validation,
+semantic financial labels and palette contrast. It captures desktop and
+mobile screenshots. Final execution results follow separately.

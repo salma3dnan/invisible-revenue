@@ -31,3 +31,26 @@ h1 em { font-weight: 400; color: var(--burgundy); }
 .archive-footer { display: flex; gap: 20px; justify-content: space-between; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--ink); color: var(--stone); }
 @media (max-width: 600px) { .archive-header { align-items: flex-start; flex-direction: column; gap: 8px; }.archive-header-note { text-align: left; } .archive-footer { flex-direction: column; gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+
+:root {
+  --font-editorial: 'Newsreader', Georgia, serif;
+  --font-interface: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  --font-evidence: 'IBM Plex Mono', Consolas, monospace;
+  --type-small: .8125rem;
+  --type-body: 1rem;
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --radius-control: 3px;
+  --control-height: 44px;
+  --focus-color: var(--burgundy);
+  --interaction-hover: var(--beige);
+  --line: 1px solid var(--border);
+  --shadow-raised: 0 10px 28px rgb(37 36 33 / 16%);
+  --page-gutter: clamp(1rem, 3.1vw, 3.5rem);
+  --archive-max: 100rem;
+}
