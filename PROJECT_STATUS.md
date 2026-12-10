@@ -24,3 +24,13 @@ Foundation preservation, backup verification, GitHub access diagnosis, and rerun
 - Existing Alembic upgrade ran successfully against a fresh temporary SQLite database. `alembic current` returned `b02151f4a9df (head)`, and SQLite contained `organizations`, `customers`, `contracts`, and `alembic_version`.
 - PostgreSQL migration, Docker, frontend install/build, live-browser verification, real API persistence and all financial detection features remain unverified/not yet implemented.
 - Next authorized action: architect review of preserved foundation and GitHub authorization; do not start the next development phase.
+
+
+## GitHub reconnection and persistence check — 2026-12-10 (supersedes prior connection diagnosis)
+- Official GitHub connector account explicitly selected: `salma3dnan` (GitHub user ID `209233319`). Authentication confirmed by GitHub `get_user_login`.
+- Repository `salma3dnan/invisible-revenue` permissions under this connection: `admin: true`, `maintain: true`, `pull: true`, `push: true`, `triage: true`. Collaborator lookup returned `admin`. **The earlier write-permission blocker has been resolved.**
+- The remote repository is still empty: GitHub Git references and repository commits REST endpoints both returned HTTP 409 `Git Repository is empty.` No remote head or commit SHA can be verified.
+- **Unresolved exact-history transport blocker:** the container's native Git transport cannot resolve `github.com` (`Could not resolve host: github.com`), and there is no configured authenticated Git remote transport. The available official GitHub connector exposes Git object creation (`create_blob`, `create_tree`, `create_commit`) but no `git push` or raw existing commit-object import. Its `create_commit` operation cannot specify the original author/committer metadata and timestamps, so using it would create replacement commits with different SHAs instead of preserving `204196e` and `984ab04`. No such rewrite or replacement was attempted.
+- **Persistence outcome:** GitHub authentication and authorization verified; exact-history GitHub upload **not performed**. The local foundation and both original commits remain intact. Do not claim GitHub persistence.
+- The existing 29 tracked files and all eight root documents are preserved. This report-only follow-up is an additive commit and does not modify either original commit or product implementation.
+- Next authorized task: use an authenticated Git-capable environment to push the original history without force/rebase/rewrite; verify remote SHA, full tree, and required documents. Stop for architect review rather than begin the next development phase.

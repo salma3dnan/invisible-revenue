@@ -29,3 +29,19 @@ Foundation-only preservation checkpoint. Python runtime with installed pytest/Fa
 - Initial schema is a foundation only, not a complete operational data model. SQLite smoke testing cannot substitute for PostgreSQL testing.
 - Pattern-based secret scanning cannot prove the absence of all secrets; the `local_dev_only` demonstration password must be replaced for any deployed environment.
 - The updated verification archive is created and tested after committing these documentation changes; the finalized archive name and SHA-256 are reported in the completion response.
+
+
+## GitHub persistence follow-up verification — 2026-12-10
+| Check | Method | Observed outcome |
+|---|---|---|
+| Connected identity | Official GitHub `get_user_login` with `salma3dnan` account | PASS: `salma3dnan` (ID `209233319`) |
+| Repository write permission | Official GitHub `get_repo` and collaborator permission | PASS: `push: true`, `admin: true`; collaborator `admin` |
+| Remote repository history | GitHub Git references and commits REST endpoints | EMPTY: HTTP 409 `Git Repository is empty.` |
+| Existing local commit chain | `git rev-parse HEAD HEAD^` | PASS: `984ab04ab889c8bfae581d47caf5e62c5e7d1e2d` is child of `204196ebb26cf7aa48978d9c3ac9092b69c0cc03` |
+| Existing local tree | `git ls-files`, required-doc enumeration, `git fsck --full`, `git diff --check` | PASS: 29 tracked files, 8/8 required root docs, no object/diff errors |
+| Existing backend test | `cd backend && python -m pytest -q` | PASS: 1 test in 0.24s |
+| Prior verified backup | `zipfile.testzip()` and entry enumeration on `invisible-revenue-foundation-verified.zip` | PASS: valid archive, 96 entries, 8/8 documents |
+| Native Git remote reachability | `git ls-remote https://github.com/salma3dnan/invisible-revenue.git HEAD` | BLOCKED: `Could not resolve host: github.com` |
+| Exact historical SHA upload | Inspected official GitHub connector write contracts | NOT EXECUTED: no authenticated native push or raw Git commit-object import; reconstructing commits would change SHA |
+
+GitHub write authorization is now present, but no remote commit was created. The earlier reported `push: false` reflects the previous account connection and is superseded. Exact original commit history must be preserved during a future authenticated Git transport operation; no force push, history rewrite, or next-phase implementation is authorized here.
