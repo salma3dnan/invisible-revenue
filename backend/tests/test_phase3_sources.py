@@ -22,3 +22,26 @@ def test_precision():
 def test_formula_rejected():
     with pytest.raises(ValueError):
         parse_source(b"reference\n=1+1\n",".csv")
+
+
+def test_excel_column_mapping():
+    from io import BytesIO
+
+    from openpyxl import Workbook
+
+    book = Workbook()
+    book.active.append(["Source reference", "Customer name"])
+    book.active.append(["C1", "Fictional company"])
+    contents = BytesIO()
+    book.save(contents)
+    mapping = {"Source reference": "reference", "Customer name": "name"}
+    [row] = parse_source(contents.getvalue(), ".xlsx", column_mapping=mapping)
+    assert row["reference"] == "C1"
+    assert row["name"] == "Fictional company"
+    assert row["source_row"] == 2
+
+
+def test_parser_reports_invalid_source_row():
+    with pytest.raises(ValueError) as error:
+        parse_source(b"reference,recorded_on\nA,2026-01-01\nB,2026-01-01-extra\n", ".csv")
+    assert error.value.source_row == 3

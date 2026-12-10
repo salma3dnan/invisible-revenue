@@ -29,3 +29,30 @@ def test_database_roundtrip(tmp_path):
         assert isinstance(inv,Decimal) and inv==paid
     print("Stored counts:",counts,"invoice and payment totals:",inv)
     engine.dispose()
+
+
+def test_rejected_file_retains_row_evidence_without_customer_records():
+    from sqlalchemy.exc import IntegrityError
+
+    engine = create_engine("sqlite://")
+    metadata.create_all(engine)
+    organizations = metadata.tables["organizations"]
+    batches = metadata.tables["data_imports"]
+    errors = metadata.tables["import_validation_errors"]
+    customers = metadata.tables["customers"]
+    with engine.begin() as conn:
+        conn.execute(insert(organizations).values(id=1, name="Synthetic"))
+    data = b"reference,name\nC1,First\nC1,Duplicate\n"
+    try:
+        for dry_run in (True, False, False):
+            with pytest.raises(IntegrityError):
+                import_file(engine, 1, "customers", "customers.csv", data, dry_run=dry_run)
+            with engine.connect() as conn:
+                assert conn.scalar(select(func.count()).select_from(customers)) == 0
+                assert conn.scalar(select(func.count()).select_from(batches)) == int(not dry_run)
+                if not dry_run:
+                    error = conn.execute(select(errors)).one()
+                    assert error.source_row == 3
+                    assert error.status == "constraint_violation"
+    finally:
+        engine.dispose()

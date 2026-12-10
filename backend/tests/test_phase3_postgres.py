@@ -45,6 +45,15 @@ def test_concurrent_duplicate_and_rollback(database):
     with engine.connect() as conn:
         assert conn.scalar(select(func.count()).select_from(customers).where(customers.c.organization_id==a))==1
         assert conn.scalar(select(func.count()).select_from(customers).where(customers.c.organization_id==b))==1
+        batch = metadata.tables["data_imports"]
+        errors = metadata.tables["import_validation_errors"]
+        rejected = conn.execute(select(batch).where(batch.c.status == "rejected", batch.c.organization_id == a)).one()
+        error = conn.execute(select(errors).where(errors.c.organization_id == a)).one()
+        assert rejected.source_file == "invalid.csv"
+        assert error.batch_ref == rejected.reference
+        assert error.source_row == 3
+        assert error.status == "constraint_violation"
+        assert conn.scalar(select(func.count()).select_from(batch).where(batch.c.source_file == "preview.csv")) == 0
     print("PostgreSQL concurrent duplicate, tenant-scoped batch, rollback and dry-run checks passed")
 
 def test_full_postgres_dataset(database,tmp_path):

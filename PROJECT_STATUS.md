@@ -66,3 +66,23 @@ GitHub Actions [run 48473238475](https://github.com/salma3dnan/invisible-revenue
 
 ## Phase 3 development branch (not accepted)
 Foundation model tests now explicitly create only the three foundation tables; migration tests assert exact foundation and expanded schema. Transactional ingestion and tenant enforcement remain incomplete. Main remains at the accepted Phase 2 baseline. CI verification pending.
+
+## Phase 3 ingestion checkpoint
+
+Authorized branch is `phase3-data-engineering`. The accepted Phase 2
+baseline remains `f20df5c`. GitHub reported both baseline workflows
+successful on `a9573d4` (runs 48479295696 and 48479295708).
+
+The offline CSV/XLSX importer now supports explicit source-to-canonical
+column mapping and records rejected batches with sanitized row evidence
+after rolling back all financial writes. Dry runs leave no evidence or
+financial writes. This checkpoint requires no migration, so the head is
+`c31a0f1d0001`. The financial importer still requires a trusted
+database operator and has no HTTP entry point.
+
+Resume from the latest published Phase 3 branch head. Outstanding work
+includes database-level registry ownership, trusted tenant context,
+normalized financial relationships, complete anomaly and legitimate
+scenario fixtures, full source lineage and import history, and final
+PostgreSQL and browser acceptance evidence. Phase 4 requires architect
+acceptance.

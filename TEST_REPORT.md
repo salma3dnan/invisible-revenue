@@ -143,3 +143,14 @@ The pinned Ubuntu 24.04 GitHub acceptance workflow is the canonical reproducible
 
 ## Phase 3 regression correction
 Prior backend run 48478011886 reported 10 passed, 1 failed (shared metadata table count); frontend passed, per architect review. Corrected scope of foundation model test without changing Decimal or uniqueness assertions. Exact migration table sets checked at foundation and head. New CI results pending; no acceptance claimed.
+
+## Phase 3 ingestion checkpoint
+
+- Baseline `a9573d4`: GitHub runs [48479295696](https://github.com/salma3dnan/invisible-revenue/actions/runs/48479295696)
+  and [48479295708](https://github.com/salma3dnan/invisible-revenue/actions/runs/48479295708)
+  completed successfully.
+- Local Python 3.12 targeted pytest: 6 passed, including XLSX mapping,
+  row-number attribution, rollback, dry-run isolation and rejected-file
+  repeat handling on SQLite.
+- PostgreSQL and Docker/browser checks for this checkpoint were pending
+  when the checkpoint was prepared for publication.
