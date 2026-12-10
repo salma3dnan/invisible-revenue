@@ -27,6 +27,7 @@ with sync_playwright() as playwright:
     for width, height in ((1440, 900), (768, 900), (390, 844)):
         context = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce")
         page = context.new_page()
+        expect.set_options(timeout=15000)
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         assert page.goto(f"{base}/").status == 200
@@ -37,6 +38,7 @@ with sync_playwright() as playwright:
         assert "no-store" in page.request.get(f"{base}/api/account/session").headers["cache-control"]
         assert page.request.get(f"{base}/api/account/session").status == 401
         sign_in = page.get_by_role("button", name="Sign in", exact=True)
+        expect(sign_in).to_be_enabled()
         page.get_by_label("Email address").fill("missing@example.invalid")
         page.get_by_label("Password").fill("invalid fixture password")
         sign_in.click()
@@ -47,7 +49,9 @@ with sync_playwright() as playwright:
         password = f"Disposable fixture {uuid4().hex}"
         page.get_by_label("Email address").fill(email)
         page.get_by_label("Password").fill(password)
-        page.get_by_role("button", name="Create account").click()
+        with page.expect_response(lambda response: response.url.endswith("/api/account/register") and response.request.method == "POST") as registration:
+            page.get_by_role("button", name="Create account").click()
+        assert registration.value.status == 201
         expect(page).to_have_url(f"{base}/onboarding")
         capture(page, "onboarding", width, height)
         page.get_by_label("Organization name").fill("  ")
@@ -76,9 +80,13 @@ with sync_playwright() as playwright:
         assert not any(c["name"] == cookie["name"] for c in context.cookies())
         page.goto(f"{base}/workspace")
         expect(page).to_have_url(f"{base}/login")
+        expect(sign_in).to_be_enabled()
         page.get_by_label("Email address").fill(email)
         page.get_by_label("Password").fill(password)
-        sign_in.click()
+        with page.expect_response(lambda response: response.url.endswith("/api/account/login") and response.request.method == "POST") as login:
+            sign_in.click()
+        assert login.value.status == 200, f"Sign-in returned HTTP {login.value.status}"
+        expect(page).to_have_url(f"{base}/workspace")
         expect(page.get_by_role("heading", name="North Archive Demo")).to_be_visible()
         assert not errors, errors
         results.append({"viewport": f"{width}x{height}", "protected_login_onboarding_logout": "pass"})

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Button, Field } from './archive';
 
 type Mode = 'login' | 'register' | 'organizations';
@@ -24,6 +24,8 @@ async function submitIdentity(endpoint: string, body: object) {
 export function IdentityForm({ mode }: { mode: Mode }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,13 +53,15 @@ export function IdentityForm({ mode }: { mode: Mode }) {
         {mode === 'register' && <p id="password-help" className="ir-help">Use at least 12 characters.</p>}
       </>}
     {error && <p className="ir-error" role="alert">{error}</p>}
-    <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Please wait…' : copy[mode]}</Button>
+    <Button type="submit" variant="primary" disabled={busy || !ready}>{busy ? 'Please wait…' : copy[mode]}</Button>
   </form>;
 }
 
 export function UserMenu({ email }: { email: string }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   async function signOut() {
     setBusy(true);
     setError('');
@@ -71,7 +75,7 @@ export function UserMenu({ email }: { email: string }) {
   }
   return <details className="ir-user-menu">
     <summary className="ds-button">Account</summary>
-    <div><p>{email}</p><Button onClick={signOut} disabled={busy}>{busy ? 'Signing out…' : 'Sign out'}</Button>
+    <div><p>{email}</p><Button onClick={signOut} disabled={busy || !ready}>{busy ? 'Signing out…' : 'Sign out'}</Button>
       {error && <p className="ir-error" role="alert">{error}</p>}
     </div>
   </details>;
