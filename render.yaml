@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: invisible-revenue
+    runtime: docker
+    plan: free
+    branch: phase10-deployment
+    autoDeployTrigger: off
+    dockerfilePath: ./deploy/Dockerfile.render
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: IR_GATE_USER
+        sync: false
+      - key: IR_GATE_HASH
+        sync: false

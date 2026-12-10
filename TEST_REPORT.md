@@ -910,3 +910,14 @@ were kept at the accepted baseline. The Cloud environment status
 reported no outbound identities or deployment secret bindings.
 Native ARM, DNS, public TLS, recurring billing and hosted acceptance
 checks are pending an authorized account and VM.
+
+## Card-free candidate
+
+Resumed at `ff3f2fd` and selected one Render Free service with Next.js
+and FastAPI on loopback, plus a direct verify-full Neon PostgreSQL
+connection. Local pytest reported 42 passed and 18 PostgreSQL-specific
+skips. Shell syntax and diff checks passed. The Phase 10 workflow now
+builds the Render image and checks TLS-verified PostgreSQL, migrations,
+the invitation gate, origin rejection and the secure session cookie.
+Provider credentials, account eligibility on signup, billing evidence
+and public browser verification remain pending.

@@ -1,0 +1,31 @@
+{
+	admin off
+	auto_https off
+}
+
+http://:{$PORT} {
+	@ready path /healthz
+	handle @ready {
+		rewrite * /health/ready
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle {
+		header {
+			Strict-Transport-Security "max-age=31536000"
+			X-Content-Type-Options nosniff
+			Referrer-Policy same-origin
+			-Server
+		}
+		request_body {
+			max_size 16MB
+		}
+		@gated not path / /design-system /favicon.ico /_next/static/*
+		basic_auth @gated {
+			{$IR_GATE_USER} {$IR_GATE_HASH}
+		}
+		reverse_proxy 127.0.0.1:3000 {
+			header_up -Authorization
+			header_up X-Forwarded-Proto https
+		}
+	}
+}

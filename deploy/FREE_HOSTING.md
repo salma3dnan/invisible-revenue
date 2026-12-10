@@ -1,5 +1,6 @@
 # Phase 10 zero-cost hosting
 
+> Superseded for active deployment by [the card-free release](CARD_FREE.md). The Oracle assessment is retained for history.
 Provider terms checked on 2026-12-10. The selected candidate is one
 Oracle Cloud Infrastructure (OCI) Always Free ARM VM in the tenancy's
 home region, using the existing Caddy, Next.js, FastAPI and PostgreSQL

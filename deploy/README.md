@@ -1,5 +1,6 @@
 # Deploy the gated synthetic demonstration
 
+> The active Phase 10 path is the [card-free Render and Neon release](CARD_FREE.md). The Compose host runbook below is retained for reference.
 The Phase 10 candidate runs Caddy, a Next.js standalone server, FastAPI
 and PostgreSQL 16 on one Linux host. Caddy exposes TCP 80 and 443.
 Next.js forwards the existing allowlisted APIs to FastAPI. PostgreSQL

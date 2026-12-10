@@ -1,5 +1,11 @@
 # Project status — 2026-12-10
 
+## Active deployment checkpoint
+
+The selected candidate is one Render Free web service with Neon Free
+PostgreSQL. Oracle setup was abandoned at the owner’s direction. See
+[the card-free release](deploy/CARD_FREE.md). Provider account access
+and external acceptance are pending.
 ## Current recovery point — Phase 10
 
 **Deployment preparation verified. External deployment awaits access.**

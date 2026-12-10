@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import os
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -21,7 +22,7 @@ from app.models import Organization
 router = APIRouter(prefix="/identity", tags=["identity"])
 SESSION_SECONDS = 8 * 60 * 60
 DUMMY_SALT = bytes(16)
-HASH_SLOTS = BoundedSemaphore(2)
+HASH_SLOTS = BoundedSemaphore(int(os.getenv("IR_HASH_SLOTS", "2")))
 organizations = Organization.__table__
 
 

@@ -3,11 +3,6 @@ on:
   push:
     branches: [phase10-deployment]
   workflow_dispatch:
-    inputs:
-      deploy:
-        description: Deploy this tested revision to the configured demo host
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -41,29 +36,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  release:
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/phase10-deployment'
-    needs: [regression, production-stack]
+  card-free-stack:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    environment: phase10-demo
-    concurrency:
-      group: phase10-demo
+    timeout-minutes: 20
     steps:
-      - name: Deploy the verified revision via the demo host's release command
-        env:
-          RELEASE_HOST: ${{ vars.IR_RELEASE_HOST }}
-          RELEASE_SSH_KEY: ${{ secrets.IR_RELEASE_SSH_KEY }}
-          RELEASE_KNOWN_HOSTS: ${{ secrets.IR_RELEASE_KNOWN_HOSTS }}
-        run: |
-          set -euo pipefail
-          umask 077
-          [[ "$RELEASE_HOST" =~ ^[A-Za-z0-9_-]+@[A-Za-z0-9.-]+$ ]]
-          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
-          workspace=$(mktemp -d)
-          trap 'rm -rf -- "$workspace"' EXIT
-          printf '%s\n' "$RELEASE_SSH_KEY" > "$workspace/key"
-          printf '%s\n' "$RELEASE_KNOWN_HOSTS" > "$workspace/known_hosts"
-          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$workspace/known_hosts" -i "$workspace/key" \
-            "$RELEASE_HOST" "invisible-revenue-release $GITHUB_SHA"
+      - uses: actions/checkout@v4
+      - run: bash deploy/test-render.sh
