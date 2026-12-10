@@ -1,0 +1,95 @@
+name: invisible-revenue
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: invisible_revenue
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${IR_POSTGRES_ADMIN_PASSWORD:?set a database administrator password}
+      IR_DB_PASSWORD: ${IR_DB_PASSWORD:?set an application database password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    networks: [data]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, invisible_revenue]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    build: ../backend
+    entrypoint: [python, -m, alembic, upgrade, head]
+    environment:
+      DATABASE_URL: postgresql+psycopg://ir_app:${IR_DB_PASSWORD:?set an application database password}@db:5432/invisible_revenue
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: ../backend
+    restart: unless-stopped
+    user: "65534:65534"
+    command: [uvicorn, app.main:app, --host, 0.0.0.0, --no-access-log]
+    environment:
+      IR_ENVIRONMENT: production
+      APP_ORIGIN: https://${IR_PUBLIC_HOST:?set the canonical public hostname}
+      DATABASE_URL: postgresql+psycopg://ir_app:${IR_DB_PASSWORD:?set an application database password}@db:5432/invisible_revenue
+    networks: [data, application]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+
+  web:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile.production
+    restart: unless-stopped
+    networks: [application, edge]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/ready', {signal: AbortSignal.timeout(3000)}).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+
+  gateway:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    environment:
+      IR_PUBLIC_HOST: ${IR_PUBLIC_HOST:?set the canonical public hostname}
+      IR_GATE_USER: ${IR_GATE_USER:?set a gateway username}
+      IR_GATE_HASH: ${IR_GATE_HASH:?set a bcrypt password hash}
+      IR_TLS_DIRECTIVE: ${IR_TLS_DIRECTIVE:-}
+    ports:
+      - "${IR_HTTP_PORT:-80}:80"
+      - "${IR_HTTPS_PORT:-443}:443"
+    networks: [edge]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on:
+      web:
+        condition: service_healthy
+
+networks:
+  data:
+    internal: true
+  application:
+    internal: true
+  edge:
+
+volumes:
+  pgdata:
+  caddydata:
+  caddyconfig:

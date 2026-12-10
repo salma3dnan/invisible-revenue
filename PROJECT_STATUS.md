@@ -459,3 +459,20 @@ The [Phase 9 acceptance matrix](TEST_REPORT.md#phase-9-acceptance-matrix)
 contains hosted runtime evidence, exact reconciliation figures,
 performance measurements, the findings register and final screenshots.
 Deployment preparation awaits explicit Phase 10 approval.
+
+## Phase 10 — Deployment recovery checkpoint
+
+The existing `phase10-deployment` branch was recovered at accepted handover
+`9e55d73da07f8576405620fffa0600ca2af4bc82` with no Phase 10 changes.
+The first release candidate adds a production Next.js image, an HTTPS
+gateway with a separate demo access gate, private FastAPI and PostgreSQL
+networks, an explicit Alembic job and schema-aware readiness. The
+release requires a canonical HTTPS origin at startup and logs request
+outcomes without query strings, credentials or request bodies.
+
+No hosting connection or deployment secrets were present in the selected
+Cloud environment. Pending work at this checkpoint includes release
+automation, backup/restore and rollback verification, PostgreSQL and
+TLS browser smoke tests, and an authorized host and public DNS.
+The next action is to exercise the production stack on disposable
+infrastructure and publish evidence. Phase 11 remains outside scope.

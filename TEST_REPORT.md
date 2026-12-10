@@ -787,3 +787,13 @@ to the locked `frontend/node_modules/axe-core/axe.min.js`.
 `docs/testing/phase9_workload.py` targets a disposable stack via
 `FOUNDATION_BASE_URL`. Set `PHASE9_DATABASE_URL` to that stack's
 disposable PostgreSQL connection to enable the lock test.
+
+## Phase 10 — Repository recovery and production stack checkpoint
+
+GitHub branch enumeration and local cloning confirmed that
+`phase10-deployment` and `phase9-quality-assurance` pointed to
+`9e55d73da07f8576405620fffa0600ca2af4bc82`. No dirty checkout was
+recovered. Production configuration is additive. The accepted
+`a81a0f1d0002` migration and financial logic were preserved.
+`git diff --check` passed. PostgreSQL, HTTPS, browser and rollback
+verification are pending at this checkpoint.

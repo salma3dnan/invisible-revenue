@@ -2,19 +2,18 @@
 
 import hashlib
 import hmac
-import os
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from threading import BoundedSemaphore
 from typing import Annotated
-from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Path, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
+from app.config import app_origin
 from app.db import get_engine
 from app.identity_schema import accounts, memberships, sessions
 from app.models import Organization
@@ -38,13 +37,8 @@ class OrganizationInput(BaseModel):
 
 
 def settings():
-    origin = os.getenv("APP_ORIGIN", "http://localhost:3000")
-    parsed = urlsplit(origin)
-    if (parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username is not None
-            or parsed.path or parsed.query or parsed.fragment
-            or (parsed.scheme == "http" and parsed.hostname not in ("localhost", "127.0.0.1", "::1"))):
-        raise RuntimeError("APP_ORIGIN must be an HTTPS origin or a loopback development origin")
-    secure = parsed.scheme == "https"
+    origin = app_origin()
+    secure = origin.startswith("https://")
     return origin, secure, "__Host-ir_session" if secure else "ir_session"
 
 
