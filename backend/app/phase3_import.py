@@ -11,7 +11,7 @@ from sqlalchemy.exc import DataError, IntegrityError
 from app.models import Contract, Customer
 from app.phase3_access import require_import_access
 from app.phase3_ingest import SourceValidationError, parse_source
-from app.phase3_schema import DETAIL_SOURCES, metadata
+from app.phase3_schema import DETAIL_SOURCES, import_batch_events, metadata
 
 
 SUPPORTED_SOURCES = {
@@ -94,7 +94,11 @@ def list_tenant_imports(engine, organization_id, token, *, after=None, limit=50)
     if after is not None and (not isinstance(after, str) or not 1 <= len(after) <= 80):
         raise ValueError("Invalid import history cursor")
     batches = metadata.tables["data_imports"]
-    query = select(batches).where(batches.c.organization_id == organization_id)
+    query = (
+        select(batches, import_batch_events.c.source_type, import_batch_events.c.occurred_at)
+        .outerjoin(import_batch_events)
+        .where(batches.c.organization_id == organization_id)
+    )
     if after is not None:
         query = query.where(batches.c.reference > after)
     with engine.begin() as conn:
@@ -146,6 +150,14 @@ def _import_file(engine, organization_id, table_name, filename, data, *,
             "source_row": 1,
         }
 
+        def record_batch(reference, outcome):
+            conn.execute(insert(batch).values(**evidence, reference=reference, status=outcome))
+            conn.execute(insert(import_batch_events).values(
+                organization_id=organization_id, batch_ref=reference, source_type=table_name,
+                actor_kind="tenant_credential" if authorize is not None else "trusted_operator",
+                outcome=outcome,
+            ))
+
         source_row = 1
         savepoint = conn.begin_nested()
         try:
@@ -153,7 +165,7 @@ def _import_file(engine, organization_id, table_name, filename, data, *,
             if not rows:
                 raise ValueError("File contains no records")
             if not dry_run:
-                conn.execute(insert(batch).values(**evidence, reference=key, status="accepted"))
+                record_batch(key, "accepted")
             for row in rows:
                 source_row = row["source_row"]
                 _write_row(conn, organization_id, table_name, filename, digest, row)
@@ -180,7 +192,7 @@ def _import_file(engine, organization_id, table_name, filename, data, *,
                 batch.c.organization_id == organization_id, batch.c.reference == rejected_key
             ))
             if already_rejected is None:
-                conn.execute(insert(batch).values(**evidence, reference=rejected_key, status="rejected"))
+                record_batch(rejected_key, "rejected")
                 errors = metadata.tables["import_validation_errors"]
                 if isinstance(failure, SourceValidationError):
                     row_errors = [(error.source_row, error.code) for error in failure.row_errors]

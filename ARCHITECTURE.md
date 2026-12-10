@@ -332,3 +332,50 @@ commits independently, so retrying the same demo resumes safely after
 an interruption. Reset is transactional and requires a registered
 synthetic tenant. It clears that tenant's data and retains its identity
 and fixture configuration so it can be seeded again.
+
+## Phase 3 financial data dictionary
+
+| Relations | Key and relationship | Semantics |
+| --- | --- | --- |
+| Organizations, customers, contracts | Customers belong to one organization. Contracts use a composite customer foreign key and tenant-local reference. | Amounts use MYR and financial values use NUMERIC(18,2). Foundation customer and contract registry tables connect the imported reference to its database ID. |
+| Departments, profiles, users, roles, permissions | Directory references use organization and reference as a composite key. Contract department assignments and user profiles reference the same tenant. | Identity profiles record issuer and subject. Role permissions form a tenant-local catalog. |
+| Amendments, renewals, billing schedules, billing terms | Amendments and renewal records refer to the contract. Billing terms refer to a billing schedule. | Scheduled obligations and adjustment amounts are dated. Terms include due date and the end of the grace period. |
+| Deliveries and cancellations | Deliveries reference schedules. A cancellation references its delivery. | Completion and approved cancellation evidence are recorded separately. |
+| Invoices, lines, discounts, discount approvals, credit notes | Lines reference both invoice and schedule. Discounts and credits reference invoices. Approval records reference the relevant contract. | Net invoice line values, applied discounts and authorization evidence remain separately visible. |
+| Payments, allocations, refunds, arrangements | Allocations link payments to invoices. Refunds reference original payments. Arrangements reference invoices. | Payments represent receipts and allocations represent applications. The difference can be an unallocated balance. |
+| Import batches, validation errors, lineage, events | Batches have unique source identities within organizations. Errors, foundation lineage and audit events have scoped foreign keys into batches. | Source checksum and row identify evidence. New audit events include source type, actor kind, outcome and a timezone-aware timestamp. |
+| Import credentials | A credential is issued to a single organization with an expiration and optional revocation timestamp. | Offline import, import history and quality reports verify credentials. HTTP has no financial data routes. |
+| Demo registry | Uses a foreign key to one explicitly managed organization. | Stores reproducible fixture dimensions and seed. Reset applies only to the registered demo tenant. |
+
+```mermaid
+erDiagram
+    ORGANIZATIONS ||--o{ CUSTOMERS : owns
+    ORGANIZATIONS ||--o{ DEPARTMENTS : owns
+    ORGANIZATIONS ||--o{ ROLES : defines
+    ROLES ||--o{ USERS : assigns
+    CUSTOMERS ||--o{ CONTRACTS : signs
+    CUSTOMERS ||--o| CUSTOMER_REGISTRY : registers
+    CONTRACTS ||--o| CONTRACT_REGISTRY : registers
+    CONTRACT_REGISTRY ||--o{ CONTRACT_AMENDMENTS : amends
+    CONTRACT_REGISTRY ||--o{ CONTRACT_RENEWALS : renews
+    CONTRACT_REGISTRY ||--o{ BILLING_SCHEDULES : schedules
+    BILLING_SCHEDULES ||--o{ BILLING_TERMS : specifies
+    BILLING_SCHEDULES ||--o{ SERVICE_DELIVERIES : fulfills
+    CONTRACT_REGISTRY ||--o{ INVOICES : bills
+    INVOICES ||--o{ INVOICE_LINES : contains
+    BILLING_SCHEDULES ||--o{ INVOICE_LINES : applies
+    CUSTOMER_REGISTRY ||--o{ PAYMENTS : pays
+    PAYMENTS ||--o{ PAYMENT_ALLOCATIONS : funds
+    INVOICES ||--o{ PAYMENT_ALLOCATIONS : settles
+    PAYMENTS ||--o{ REFUNDS : returns
+    INVOICES ||--o{ CREDIT_NOTES : credits
+    ORGANIZATIONS ||--o{ DATA_IMPORTS : owns
+    DATA_IMPORTS ||--o{ IMPORT_VALIDATION_ERRORS : rejects
+    DATA_IMPORTS ||--o{ IMPORT_FOUNDATION_ROWS : traces
+    DATA_IMPORTS ||--o| IMPORT_BATCH_EVENTS : audits
+```
+
+The authorized quality report counts accepted and rejected imports and
+reconciles per-invoice line totals and per-payment allocation totals.
+It reports accounting control balances and missing children. Exposure
+classification is a later phase.

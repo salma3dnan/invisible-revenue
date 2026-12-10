@@ -257,3 +257,44 @@ On `c31a0f1d0006`, the targeted SQLite migration test and PostgreSQL
 demo workflow passed (2 tests). The workflow covered creation, initial
 seed, idempotent seed, rejection of a reset against an ordinary
 organization, reset of a managed demo, and reseed.
+
+## Expanded fixture controls on PostgreSQL 16
+
+Independent reconciliation on `c31a0f1d0005` verified all 165 manifest
+entries, deterministic source bytes and the following source and
+database totals. The manifest SHA-256 was
+`a4ca5ab9c2b0ebb1d85911d6431c230a00349e06d2cc404cca1b4381da6a9283`.
+
+| Source relation | Stored records | Stored total (MYR) | SHA-256 |
+| --- | ---: | ---: | --- |
+| billing_schedules | 9000 | 50508942.48 | `a6f27abc33d87034454efa977b353a99fe16f502c87864e27f25e5899f4a4b60` |
+| billing_terms | 9000 | — | `0eb4e33e7e1a8c5bd63fd446a00c589030077f9ce47949ce1007b10936c499c8` |
+| contract_amendments | 15 | 65041.35 | `e165057979b65d052d2fec48b42bf8627d8fdde72aae7b18728b5c391ac55c9e` |
+| contracts | 750 | 50510442.48 | `8bf97423dc222c5979bdb2ff1c305209d1d10a20476a2e656a22c7fb054e334e` |
+| credit_notes | 15 | 1500.00 | `5223f45f8c38733f99097164a89daafb6a70d47f59fdad32233da11e48b05bd3` |
+| customers | 400 | — | `0da3e3a9061b7015a9d8eacddf298c261293c8a5e1df02e4f1240961dc2dc580` |
+| discount_approvals | 15 | 1500.00 | `20aab7726cf03b3cc93f1aa9cf4be6e307c9d00c0c6b51dae979ad4f697c0a37` |
+| invoice_discounts | 30 | 3000.00 | `d06b5f14c7bf6633b8a9e81ef33aaf7b149daafecda17d8cac6653a449060099` |
+| invoice_lines | 8970 | 50304818.43 | `2c3739f567915ea9c99d230b879538f6e2d32db35abb69e0cbb31f478bfb0806` |
+| invoices | 8970 | 50304818.43 | `889cb2e4bf97700b088d1488078a8ce280f6a98dc36283dc2677f8ce1b69b3d6` |
+| payment_allocations | 8970 | 50301818.43 | `29ed127ea009c19fb39c7f11eacdfcaeee57a5612dba764c688289458283e8d9` |
+| payment_arrangements | 15 | 1500.00 | `2b7e1755f29f62ed8685ad29d4e0ed0dd09aa0eedbd5af236e479a718b435f2a` |
+| payments | 8970 | 50302943.43 | `0d9a2ca7d0e60a24692e419b912217bb50321c8bb92f19b20df522e1b89463ab` |
+| service_cancellations | 15 | — | `27955c0ebc74f5c6fa4be5b134cf3ec980c01b0d20e4b1bc6be41abe2eedfa18` |
+| service_deliveries | 9000 | 50508942.48 | `fb3c3a66da6bb12691f868c870b31a13efb58073a6d5117adcad1494e2069a25` |
+
+### Directory, audit and quality checkpoint
+
+- PostgreSQL upgrade, downgrade to the foundation and re-upgrade with
+  `c31a0f1d0007` succeeded.
+- 24 local backend tests passed with PostgreSQL 16 and one full-dataset
+  test deselected for that targeted rerun. Coverage included scoped
+  roles and profiles, import audit evidence, scoped data-quality
+  controls, demo reset and reseed, and mapped Excel dry-run and import.
+- A preliminary quality control test found a SQLAlchemy result
+  conversion error. The aggregation now reads the result rows directly
+  and the rerun passed.
+- On `a751a39`, [Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48482158295)
+  and [Compose/browser checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48482158258)
+  completed successfully. Final full-dataset and hosted verification
+  for the directory checkpoint were still in progress.

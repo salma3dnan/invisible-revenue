@@ -174,3 +174,24 @@ tenants. Both reset and seeding reject ordinary organizations.
 
 Pending acceptance items include directory and audit modeling plus
 final CI results and handover acknowledgement.
+
+## Phase 3 directory, audit and data quality checkpoint
+
+The managed demo checkpoint is published at
+`b600658fa8f7aaabdf3b0e680b390a43d45a9716`. Migration
+`c31a0f1d0007` adds organization-scoped user and department profiles,
+department assignments, role permissions and timestamped import audit
+events. The offline quality report requires the same tenant credential
+as import history and independently summarizes invoice-line and
+payment-allocation controls. The architecture document now includes
+the entity relationships and a data dictionary.
+
+To resume, check out the latest `phase3-data-engineering` commit,
+migrate a disposable PostgreSQL 16 database to head and run the
+backend suite with `PHASE3_TEST_DATABASE_URL` set. The architecture
+document includes commands for demo creation, seed and reset.
+
+Phase 3 acceptance needs the architect's review. GitHub reported
+`main` as unprotected while its commit remained the accepted Phase 2
+baseline. Preserve the branch boundary. Financial HTTP routes and the
+Phase 4 detection engine remain outside this implementation.

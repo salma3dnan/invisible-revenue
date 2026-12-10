@@ -295,6 +295,8 @@ def test_tenant_import_credentials_and_history(database):
     assert len(second_page["items"]) == 1
     assert second_page["items"][0]["reference"] != first_page["items"][0]["reference"]
     assert second_page["next_cursor"] is None
+    assert first_page["items"][0]["source_type"] == "customers"
+    assert first_page["items"][0]["occurred_at"].tzinfo is not None
 
     lineage = metadata.tables["import_foundation_rows"]
     with engine.connect() as conn:
@@ -342,8 +344,75 @@ def test_demo_seed_reset_and_reseed(database):
                 customers.c.organization_id == demo
             )) == 0
         assert seed_demo(engine, demo) == first
+        from datetime import datetime, timedelta, timezone
+
+        from app.phase3_access import issue_import_token
+        from app.phase3_quality import report_tenant_quality
+
+        token = issue_import_token(engine, demo, expires_at=datetime.now(timezone.utc) + timedelta(hours=1))
+        with pytest.raises(PermissionError):
+            report_tenant_quality(engine, ordinary, token)
+        report = report_tenant_quality(engine, demo, token)
+        assert report["accepted_imports"] == len(first)
+        assert report["rejected_imports"] == 0
+        assert report["invoice_lines"]["balance"] == Decimal("0.00")
+        assert report["payment_allocations"]["balance"] == Decimal("75.00")
     finally:
         reset_demo(engine, demo)
         with engine.begin() as conn:
             conn.execute(delete(demos).where(demos.c.organization_id == demo))
             conn.execute(delete(organizations).where(organizations.c.id == demo))
+
+
+def test_department_roles_and_identities_are_organization_scoped(database):
+    from datetime import date
+
+    engine, (first, second) = database
+    detail = {
+        "recorded_on": date(2025, 1, 1), "status": "active",
+        "source_file": "directory.csv", "source_row": 2, "source_digest": "0" * 64,
+    }
+    with engine.begin() as conn:
+        conn.execute(insert(metadata.tables["roles"]).values(
+            organization_id=first, reference="analyst", **detail,
+        ))
+        conn.execute(insert(metadata.tables["role_permissions"]).values(
+            organization_id=first, role_ref="analyst", permission="import:read",
+        ))
+        conn.execute(insert(metadata.tables["users"]).values(
+            organization_id=first, reference="demo-user", role_ref="analyst", **detail,
+        ))
+        conn.execute(insert(metadata.tables["departments"]).values(
+            organization_id=second, reference="operations", **detail,
+        ))
+        profiles = metadata.tables["user_profiles"]
+        user = {"organization_id": first, "user_ref": "demo-user",
+                "identity_issuer": "synthetic", "identity_subject": "profile-one"}
+        with pytest.raises(IntegrityError), conn.begin_nested():
+            conn.execute(insert(profiles).values(**user, department_ref="operations"))
+        conn.execute(insert(profiles).values(**user))
+
+
+def test_mapped_excel_dry_run_and_import(database):
+    from io import BytesIO
+
+    from openpyxl import Workbook
+
+    engine, (owner, _) = database
+    book = Workbook()
+    book.active.append(["Customer code", "Legal name"])
+    book.active.append(["XLS-C1", "Fictional Excel Customer Sdn Bhd"])
+    contents = BytesIO()
+    book.save(contents)
+    mapping = {"Customer code": "reference", "Legal name": "name"}
+    for dry_run in (True, False):
+        result = import_file(
+            engine, owner, "customers", "customers.xlsx", contents.getvalue(),
+            dry_run=dry_run, column_mapping=mapping,
+        )
+        assert result["accepted"] == 1
+        customers = metadata.tables["customers"]
+        with engine.connect() as conn:
+            assert conn.scalar(select(func.count()).select_from(customers).where(
+                customers.c.organization_id == owner, customers.c.reference == "XLS-C1",
+            )) == int(not dry_run)
