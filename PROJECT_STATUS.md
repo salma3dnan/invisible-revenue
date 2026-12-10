@@ -321,3 +321,24 @@ Phase 5 was accepted at handover `e2f81a3`. Phase 6 work is on
 persistent onboarding, protected workspace, and bounded navigation are
 implemented. The new migration is `f61a0f1d0001`. Final hosted
 verification and production screenshots are in progress.
+
+## Phase 6 handover for senior architect review
+
+The accepted Phase 5 handover remains `e2f81a3`. Phase 6 implementation
+[`0fefdbd7a1aa2e15f528741c1a0be398a27520b6`](https://github.com/salma3dnan/invisible-revenue/commit/0fefdbd7a1aa2e15f528741c1a0be398a27520b6)
+is published on `phase6-frontend-foundation`. The database head is
+`f61a0f1d0001`. Existing migrations, financial detection and datasets
+were preserved. Main and Phase 3–5 refs are at their prior SHAs.
+
+Use local Compose with `.env.example` as the template and open
+`http://localhost:3000`. The public landing page links to sign-in, the
+protected workspace and the synthetic component demonstration. New
+interactive users set up their organization through `/register` and
+`/onboarding`. See ARCHITECTURE.md for origin settings, session design
+and operational boundaries. TEST_REPORT.md contains the acceptance
+matrix, screenshots and CI evidence. Both the final
+[Foundation](https://github.com/salma3dnan/invisible-revenue/actions/runs/48493657946)
+and [Compose/browser](https://github.com/salma3dnan/invisible-revenue/actions/runs/48493657978)
+workflows passed.
+
+Phase 7 awaits explicit senior architect approval.

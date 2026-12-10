@@ -431,3 +431,22 @@ organization creation and its owner membership commit together, with
 concurrent setup serialized by an account lock. Web accounts and sessions
 are separate from offline import credentials. Full financial workflows
 remain in Phase 7.
+
+### Running and operating the foundation
+
+For local Compose, copy `.env.example` to `.env`, set disposable
+database credentials consistently and start `docker compose up --build`.
+Open `http://localhost:3000` to match the default APP_ORIGIN. The
+workspace is `/workspace`; unauthenticated requests go to `/login`.
+A newly registered account goes to `/onboarding`. The component demo
+at `/design-system` remains public and uses synthetic records.
+
+For a hosted deployment, configure TLS and the exact HTTPS origin.
+The API is an internal service behind the same-origin frontend proxy.
+Known-account failed login attempts are limited to five per five-minute
+lockout period. The local process limits simultaneous scrypt
+operations. Public deployments need gateway-level abuse controls and
+an account verification, recovery and administration policy. This
+phase has no email verification, password reset, MFA, invitations or
+role-management endpoints. There is no self-service path to join an
+existing organization, and setup never accepts a client-supplied role.

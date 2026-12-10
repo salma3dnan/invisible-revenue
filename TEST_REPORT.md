@@ -489,4 +489,44 @@ assertion selected both the inline validation message and Next.js's
 route announcer. The test now scopes errors to the form, waits for the
 registration route before filling fields and uses keyboard modality
 for the visible focus check. The Chromium flow then passed against
-the local production build at 1440, 768 and 390 CSS pixels.
+the local production build at 1440, 768 and 390 CSS pixels. A subsequent
+hosted replay timed out during sign-in after logout. The account actions
+now wait for hydration, and acceptance verifies the authentication
+responses before asserting navigation. The final local and hosted
+browser runs passed all three viewports.
+
+## Phase 6 acceptance matrix
+
+Tested implementation
+[`0fefdbd7a1aa2e15f528741c1a0be398a27520b6`](https://github.com/salma3dnan/invisible-revenue/commit/0fefdbd7a1aa2e15f528741c1a0be398a27520b6).
+
+| Requirement | Result and evidence |
+| --- | --- |
+| Public landing page | Passed. Presents the revenue assurance problem, four investigation categories, documentary method, planned dossier and synthetic demo disclosure. Workspace navigation invokes the real session boundary. |
+| Interactive authentication | Passed. FastAPI verifies salted scrypt passwords and opaque, digest-backed sessions. Tests exercise invalid credentials, lockout, expiry, logout replay, cookie flags and cache controls. |
+| Onboarding | Passed. A registered account creates a durable organization and owner membership in one transaction. Concurrent setup produces one organization. Validation and existing-membership errors are visible. |
+| Protected workspace | Passed. Next.js verifies each authenticated page request and routes signed-out users to sign-in and new users to onboarding. The workspace displays stored organization context and an account menu with real sign-out. Deferred workflow names are labeled unavailable. |
+| Tenant security and integration | Passed. Authentication denial, cross-tenant organization access, injected membership/role rejection, exact-Origin JSON mutation checks and logout invalidation were exercised over the HTTP contract. The proxy only maps identity and health routes. |
+| Responsive and accessibility | Passed targeted Chromium checks at 1440, 768 and 390 CSS pixels. Coverage includes visible keyboard focus, form labels and errors, semantic headings, responsive overflow and the complete account lifecycle. A full WCAG and assistive-technology audit remains future work. |
+| Genuine screenshots | Passed. Local production Chromium captures show the landing, login, onboarding and authenticated workspace with disposable demo account data. Captures are stored under `docs/design/screenshots/phase6-*`. |
+| Backend, frontend and migration regressions | Passed. CI recorded 33 standard and 17 PostgreSQL tests passed, plus the Next.js production build, TypeScript, database readiness and the Alembic upgrade/downgrade cycle. [Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48493657946) |
+| Financial controls | Passed. The 60 expected findings, 105 legitimate cases, accepted source fingerprint and MYR controls matched Phase 4. Suspected exposure remained MYR 69,541.35, unallocated cash MYR 1,125.00, outstanding arranged receivables MYR 1,500.00 and verified recovery MYR 0.00. |
+| Hosted Compose and browser | Passed. Public, showcase and authenticated flows passed, along with the live PostgreSQL/API checks and volume-preserving restart. [Compose/browser workflow](https://github.com/salma3dnan/invisible-revenue/actions/runs/48493657978) |
+| Persistence and boundaries | Passed. Work was published incrementally from the accepted Phase 5 handover. Previous refs, detector logic and fixture generation were preserved. Phase 7 awaits architect approval. |
+
+Security limitations are documented in ARCHITECTURE.md. The landing
+uses an editorial evidence index and typography. It includes no
+third-party photography or simulated screenshots. The reference
+component demo remains synthetic. Financial workflow implementation
+belongs to Phase 7.
+
+### Chromium screenshots
+
+| Screen | Desktop | Mobile |
+| --- | --- | --- |
+| Landing | [1440×900](docs/design/screenshots/phase6-landing-1440x900.png) | [390×844](docs/design/screenshots/phase6-landing-390x844.png) |
+| Login | [1440×900](docs/design/screenshots/phase6-login-1440x900.png) | [390×844](docs/design/screenshots/phase6-login-390x844.png) |
+| Onboarding | [1440×900](docs/design/screenshots/phase6-onboarding-1440x900.png) | [390×844](docs/design/screenshots/phase6-onboarding-390x844.png) |
+| Workspace | [1440×900](docs/design/screenshots/phase6-workspace-1440x900.png) | [390×844](docs/design/screenshots/phase6-workspace-390x844.png) |
+
+The files are full-page captures. The Compose workflow artifact also includes tablet captures.
