@@ -56,6 +56,7 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     run = owner.post(root + "/runs", json={"as_of": "2025-12-31"})
     assert run.status_code == 200, run.text
     assert run.json()["summary"]["finding_count"] == 4
+    assert run.json()["status"] == "completed"
     assert owner.post(root + "/runs", json={"as_of": "2025-12-31"}).json()["reused"]
     assert outsider.get(f"/workspace/organizations/{other_org}/findings",
         params={"run": run.json()["run_id"]}).status_code == 404
@@ -140,6 +141,21 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     assert confirmed["confirmed_amount"] == "150.00"
     assert confirmed["investigation_status"] == "closed"
     assert overlap["finding_id"] not in {row["finding_id"] for row in result["priority_findings"]}
+
+    execute = api.execute_detection
+
+    def interrupted_run(conn, organization_id, policy):
+        execute(conn, organization_id, policy)
+        raise RuntimeError("Simulated interruption after writing results")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(api, "execute_detection", interrupted_run)
+        assert owner.post(root + "/runs", json={"as_of": day, "discount_limit_bps": 20}).status_code == 500
+    after_failure = owner.get(root + "/runs").json()
+    assert all(row["parameters"]["discount_limit_bps"] != 20 for row in after_failure["items"])
+    [failure] = after_failure["recent_failures"]
+    assert failure["detail"]["status"] == "failed" and failure["detail"]["discount_limit_bps"] == 20
+    assert owner.get(root + "/overview").json()["run"]["run_id"] == later.json()["run_id"]
 
     with identity_engine.begin() as conn:
         ident = conn.scalar(select(accounts.c.id).where(accounts.c.email == credentials["email"]))

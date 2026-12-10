@@ -482,7 +482,7 @@ later rule classification from reserving an already confirmed schedule.
 | `recoveries` | Verified event register, confirmed and remaining amounts |
 | `records`, `records/document`, `records/related` | Scoped customer, contract and evidence reads and related records |
 | `imports`, `imports/errors`, `imports/quality` | Import history, failed-row evidence, reconciliation controls, dry-run and confirmation. Upload JSON contains source table, filename, base64 file, optional source-to-target mapping and explicit confirmation. The decoded file limit is 10 MiB. |
-| `runs` | Completed deterministic runs and rule catalog. Owner execution takes reporting date, both grace periods, discount basis points and minimum variance. An identical run reuses its saved result. |
+| `runs` | Deterministic run history, recent failed attempts and rule catalog. Owner execution takes reporting date, both grace periods, discount basis points and minimum variance. An identical run reuses its saved result. |
 
 Amounts cross the API boundary as decimal strings. Browser mutations use
 the existing same-origin JSON checks and authenticated session cookie.
@@ -494,3 +494,9 @@ time. The phase provides no independent bank connector or reversal
 workflow. A received payment must be traced to a funded allocation on a
 distinct, case-linked corrective invoice. An existing claim or
 unreconciled receipt, invoice or possible duplicate is rejected.
+
+Migration `a71a0f1d0003` persists completed snapshot status. The browser
+indicates work in progress while the synchronous request runs. An engine
+error rolls back its snapshot and records an actor-attributed failure,
+including its policy, rule version and timestamp. Recent failures are
+visible in the detection workspace.

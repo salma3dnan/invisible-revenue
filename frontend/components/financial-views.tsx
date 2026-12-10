@@ -400,7 +400,7 @@ export async function Imports({ org, owner, query }: ViewProps) {
 
 export async function Runs({ org, owner, query }: ViewProps) {
   const values = selections(query, ['offset']);
-  const result = await financial<Page<Run> & {version: string; rules: Record<string,string>}>(org, href('runs', values));
+  const result = await financial<Page<Run> & {version: string; rules: Record<string,string>; recent_failures: Activity[]}>(org, href('runs', values));
   return <>
     <section><h2>Run detection</h2>
       {owner ? <SubmitForm endpoint={`${api(org)}/runs`} action="Run detection" success="Detection run complete.">
@@ -415,13 +415,16 @@ export async function Runs({ org, owner, query }: ViewProps) {
     </section>
     <section><h2>Run history</h2>{!result.items.length && <Empty>No runs have completed.</Empty>}
       {result.items.map((run) => <details className="fin-run" key={run.run_id}>
-        <summary>{run.reporting_date} · Completed · {run.summary.finding_count} findings</summary>
+        <summary>{run.reporting_date} · {label(run.status)} · {run.summary.finding_count} findings</summary>
         <RunNote run={run} /><p className="ds-reference fin-break">SHA-256 {run.source_sha256}</p>
         <Document title="Run parameters" data={run.parameters} />
         <p><a href={href(`${base(org)}/findings`,{run:run.run_id})}>View run findings</a></p>
       </details>)}
       <Pager path={`${base(org)}/detection`} values={values} next={result.next_offset}/>
     </section>
+    {result.recent_failures.length > 0 && <section><h2>Recent failed executions</h2>
+      <Timeline org={org} rows={result.recent_failures} />
+    </section>}
     <section><details><summary>Rule definitions · {result.version}</summary>
       <dl className="fin-facts">{Object.entries(result.rules).map(([code, detail]) => <div key={code}><dt>{code}</dt><dd>{detail}</dd></div>)}</dl>
     </details></section>

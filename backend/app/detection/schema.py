@@ -13,6 +13,7 @@ detection_runs = sa.Table(
     sa.Column("source_sha256", sa.String(64), nullable=False),
     sa.Column("parameters", sa.JSON, nullable=False),
     sa.Column("summary", sa.JSON, nullable=False),
+    sa.Column("status", sa.String(12), nullable=False, server_default="completed"),
     sa.Column("detected_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     sa.Index("ix_detection_runs_org_date", "organization_id", "reporting_date"),
 )

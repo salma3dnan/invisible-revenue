@@ -1,6 +1,7 @@
 """Interactive financial endpoints. Every entry point authorizes organization scope."""
 import base64
 import binascii
+import logging
 from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
@@ -23,8 +24,9 @@ from app.phase3_ingest import MAX_BYTES, SourceValidationError
 from app.phase3_quality import _balance_control
 from app.workspace import cases, queries
 from app.workspace.access import ZERO, audit, require_member
-from app.workspace.schema import corrections, metadata, recoveries, review
+from app.workspace.schema import corrections, events, metadata, recoveries, review
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/workspace/organizations/{org}", tags=["financial workspace"])
 OrganizationID = Annotated[int, Path(ge=1, le=2147483647)]
 Hash = Annotated[str, Path(pattern=r"^[a-f0-9]{64}$")]
@@ -246,9 +248,11 @@ def recovery_register(request: Request, org: OrganizationID, offset: Offset = 0,
 @router.get("/runs")
 def runs(request: Request, org: OrganizationID, offset: Offset = 0, limit: Limit = 25):
     with scoped(request, org) as (conn, _):
-        return wire({**queries.page(conn, sa.select(detection_runs).where(detection_runs.c.organization_id == org)
-            .order_by(detection_runs.c.detected_at.desc(), detection_runs.c.run_id.desc()), offset, limit),
-            "version": VERSION, "rules": {code: text for code, (_, text) in RULES.items()}})
+        history = sa.select(detection_runs).where(detection_runs.c.organization_id == org).order_by(
+            detection_runs.c.detected_at.desc(), detection_runs.c.run_id.desc())
+        failed = queries.page(conn, queries.activity_query(org).where(events.c.action == "detection_failed"), 0, 10)
+        return wire({**queries.page(conn, history, offset, limit), "recent_failures": failed["items"],
+                     "version": VERSION, "rules": {code: text for code, (_, text) in RULES.items()}})
 
 
 @router.post("/runs")
@@ -258,10 +262,18 @@ def execute(request: Request, org: OrganizationID, data: DetectionInput):
     except ValueError as error:
         raise HTTPException(422, str(error)) from None
     with scoped(request, org, write=True) as (conn, actor):
-        result = execute_detection(conn, org, policy)
-        audit(conn, org, actor["id"], "detection_reused" if result["reused"] else "detection_completed",
-              {"run_id": result["run_id"], "reporting_date": data.as_of.isoformat()})
-        return wire(result)
+        try:
+            with conn.begin_nested():
+                result = execute_detection(conn, org, policy)
+        except Exception as error:
+            logger.error("Detection failed for organization %s (%s)", org, type(error).__name__)
+            audit(conn, org, actor["id"], "detection_failed",
+                  {"status": "failed", "rule_version": VERSION, **policy.serialized()})
+        else:
+            audit(conn, org, actor["id"], "detection_reused" if result["reused"] else "detection_completed",
+                  {"run_id": result["run_id"], "reporting_date": data.as_of.isoformat()})
+            return wire(result)
+    raise HTTPException(500, "Detection failed. No results from this attempt were saved.")
 
 
 @router.get("/records")

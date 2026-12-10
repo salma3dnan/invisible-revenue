@@ -10,7 +10,7 @@ export type Finding = {
 };
 export type Run = {
   run_id: string; reporting_date: string; rule_version: string; source_sha256: string; detected_at: string;
-  summary: { finding_count: number; suspected_revenue_exposure: string }; parameters: RecordData;
+  status: 'completed'; summary: { finding_count: number; suspected_revenue_exposure: string }; parameters: RecordData;
 };
 export type Activity = { id: number; finding_id?: string; action: string; occurred_at: string;
   email: string; detail: RecordData };
