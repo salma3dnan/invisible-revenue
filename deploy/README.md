@@ -11,7 +11,7 @@ The accepted migration head is `a81a0f1d0002`.
 ## Prerequisites
 
 Use an authorized Linux host with Docker Engine and Compose v2, Git,
-Bash, enough disk for image builds and retained backups, DNS for the
+Bash, curl, enough disk for image builds and retained backups, DNS for the
 demo hostname, and inbound TCP 80 and 443. The cost depends on the
 host, DNS and backup storage supplied by the project owner. Caddy can
 obtain a public certificate automatically when the hostname and ports
@@ -37,8 +37,9 @@ Install a reviewed copy of `release.sh` as
 `invisible-revenue-release` on the host, with restricted SSH access to
 the release account. Run it with the exact SHA that passed Phase 10
 CI. The release script locks concurrent releases, builds images,
-takes a pre-release database snapshot when upgrading and waits for
-migration and application readiness. The host keeps its current
+takes a pre-release database snapshot when upgrading, waits for
+migration and application readiness, and checks the landing page using
+the real hostname and the host trust store. The host keeps its current
 commit in `/srv/invisible-revenue/current`.
 
 For deployment through GitHub Actions, configure the `phase10-demo`

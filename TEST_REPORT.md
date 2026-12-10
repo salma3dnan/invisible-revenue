@@ -851,3 +851,51 @@ verification are pending at this checkpoint.
   regression database and resolved fixture requests in the browser
   itself. No public certificate, external deployment, external
   monitoring or host rollback has been verified.
+
+### Phase 10 release control tests
+
+A disposable Git repository and mocked Docker and curl commands
+exercised the host release script. A first successful release wrote
+the known-good SHA. A failed cutover with identical migrations took
+a pre-release backup and invoked the previous Compose revision,
+leaving the recorded live SHA unchanged. A failed cutover with
+changed migrations generated a distinct backup, stopped the gateway
+and kept it closed for operator recovery. This verified shell control
+flow. The external host and public-certificate check require a live
+release.
+
+A separate production FastAPI smoke test rejected missing, loopback
+HTTP, noncanonical and path-bearing origins. It returned HTTP 200
+for liveness, a generic HTTP 503 for readiness with PostgreSQL
+unavailable, and HTTP 404 for OpenAPI. The disposable PostgreSQL
+application role had superuser, role creation and database creation
+disabled.
+
+## Phase 10 acceptance matrix
+
+| Requirement | Verified state | External release work |
+| --- | --- | --- |
+| Frontend and FastAPI | Standalone Next.js and private FastAPI ran over the same-origin proxy in the production Compose stack. | Deploy to the authorized host. |
+| PostgreSQL and migrations | PostgreSQL 16 connectivity, private networking, app role and Alembic `a81a0f1d0002` passed in disposable environments. | Provision a persistent volume on the selected host. |
+| HTTPS and sessions | Internal CA certificate, HTTP redirect, gated workspace, secure cookie, logout and cross-origin rejection were exercised. | Obtain and validate the public certificate on the real DNS name. |
+| Secrets and authorization | Runtime credentials are supplied through a restricted host file, with CI SSH material in environment secrets. Tenant isolation and role enforcement passed automated tests. | Provision the production secrets and restricted release key. |
+| Health and logging | Liveness, schema readiness, sanitized failures and route-template logging were exercised. | Connect external monitoring and configure retention. |
+| Backup and restore | PostgreSQL custom archive restored into a separate, disconnected database container and matched the source controls. | Schedule protected off-host backups and drill recovery on the chosen host. |
+| Rollback | Runbook and release branches verified with mocked infrastructure, including the maintenance stop when migrations differ. | Validate an operational rollback after deployment. |
+| CI/CD | [GitHub Actions run 48628660345](https://github.com/salma3dnan/invisible-revenue/actions/runs/48628660345) passed backend, frontend and production-stack jobs on `6e7066343fa1924a2e01afec232d685037fd6f66`. Release was skipped on the push trigger as configured. | Dispatch the release with the configured environment and SSH connection. |
+| Browser and synthetic data | Playwright ran the full workflow in the hosted disposable stack and recorded 25 axe scans with zero violations. The full original fixture matched the accepted financial controls. | Verify the actual public origin and initialize the hosted synthetic demo. |
+| Documentation | [Release runbook](deploy/README.md), architecture and recovery records are published on the deployment branch. | Record the real URL, host, capacity, cost and final acceptance evidence. |
+
+The Cloud environment had no authorized hosting identity or deployment
+secrets. GitHub's public deployment history returned an empty list.
+No external infrastructure was provisioned and no hosting charge was
+incurred.
+
+The production-stack job verified the revised public landing and gated
+login, the migration and secure browser workflow, a disconnected
+restore drill and a volume-preserving restart. Run
+[48627699451](https://github.com/salma3dnan/invisible-revenue/actions/runs/48627699451)
+also passed on the earlier gated-stack checkpoint. The final handoff
+adds the separately tested host release wrapper checks and evidence.
+The application, production Compose stack and CI definition are the
+same as on the final hosted test revision.

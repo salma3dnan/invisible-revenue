@@ -1,5 +1,24 @@
 # Project status — 2026-12-10
 
+## Current recovery point — Phase 10
+
+**Deployment preparation verified. External deployment awaits access.**
+Use the latest `phase10-deployment` branch. The final tested application
+and Compose revision is `6e7066343fa1924a2e01afec232d685037fd6f66`.
+[GitHub Actions run 48628660345](https://github.com/salma3dnan/invisible-revenue/actions/runs/48628660345)
+passed the backend, frontend and production-stack jobs, including
+Chromium, isolated backup restoration and a restart with retained data.
+
+No authorized host, public DNS name or deployment secrets are available.
+The next action is to connect the chosen host and DNS, configure the
+restricted SSH release environment, and dispatch **Phase 10 deployment**
+with **deploy** enabled from `phase10-deployment`. Record the public URL,
+public certificate, deployed migration, external browser verification,
+monitoring and recovery evidence after the first release. See the
+[runbook](deploy/README.md) and
+[acceptance matrix](TEST_REPORT.md#phase-10-acceptance-matrix).
+Senior architect acceptance is required before Phase 11.
+
 ## Authorized scope
 Foundation preservation, backup verification, GitHub access diagnosis, and rerun of existing tests/migration only. **No next-phase development authorized.** Architect review pending.
 
