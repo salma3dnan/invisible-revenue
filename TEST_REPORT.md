@@ -530,3 +530,12 @@ belongs to Phase 7.
 | Workspace | [1440×900](docs/design/screenshots/phase6-workspace-1440x900.png) | [390×844](docs/design/screenshots/phase6-workspace-390x844.png) |
 
 The files are full-page captures. The Compose workflow artifact also includes tablet captures.
+
+## Phase 7 API checkpoint
+
+The workspace lifecycle test passed on SQLite and PostgreSQL. It
+exercised scoped imports, rejection evidence, detection, findings
+pagination and filtering, investigation transitions and notes,
+correction invoice and payment evidence, duplicate recovery denial,
+case persistence across detection, tenant isolation and owner-only
+writes. The SQLite migration round trip also passed.

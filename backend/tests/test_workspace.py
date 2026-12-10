@@ -1,0 +1,117 @@
+"""Interactive financial workflow against persisted source rows and decisions."""
+import base64
+
+from sqlalchemy import select, update
+
+from app.identity import now
+from app.identity_schema import accounts, memberships
+from app.phase3_generate import generate
+from test_identity import client, identity_engine, register
+
+
+def organization(browser):
+    body, _ = register(browser)
+    response = browser.post("/identity/organizations", json={"name": "North archive fixture"})
+    assert response.status_code == 201
+    return body, response.json()["id"]
+
+
+def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
+    from app.workspace import api
+    monkeypatch.setattr(api, "get_engine", lambda: identity_engine)
+    owner, outsider = client(), client()
+    credentials, org = organization(owner)
+    _, other_org = organization(outsider)
+    root = f"/workspace/organizations/{org}"
+    assert client().get(root + "/overview").status_code == 401
+    assert outsider.get(root + "/overview").status_code == 404
+    assert outsider.post(root + "/runs", json={"as_of": "2025-12-31"}).status_code == 404
+    assert owner.get(root + "/overview").json()["run"] is None
+    assert owner.get(root + "/overview").headers["Cache-Control"] == "private, no-store"
+
+    def upload(table, content, commit=True, mapping=None, expected=200):
+        response = owner.post(root + "/imports", json={
+            "table": table, "filename": table + ".csv", "content": base64.b64encode(content).decode(),
+            "confirm": True if commit else None, "mapping": mapping or {},
+        })
+        assert response.status_code == expected, response.text
+        return response.json()
+
+    malformed = b"Customer No,Name\n,Empty\n"
+    rejected = upload("customers", malformed, mapping={"Customer No": "reference", "Name": "name"}, expected=422)
+    rejected_details = rejected["detail"]
+    assert rejected_details["errors"][0]["row"] == 2
+    history = owner.get(root + "/imports/errors", params={"reference": rejected_details["reference"]})
+    assert history.json()["items"][0]["source_row"] == 2
+    counts, _ = generate(tmp_path, customers=2, contracts=3)
+    data = (tmp_path / "customers.csv").read_bytes().replace(b"reference,name", b"Customer,Name", 1)
+    mapping = {"Customer": "reference", "Name": "name"}
+    assert upload("customers", data, False, mapping)["accepted"] == 2
+    assert not owner.get(root + "/records").json()["items"]
+    assert upload("customers", data, True, mapping)["accepted"] == 2
+    assert upload("customers", data, True, mapping)["duplicate"]
+    for name in counts:
+        if name != "customers":
+            upload(name, (tmp_path / f"{name}.csv").read_bytes())
+    run = owner.post(root + "/runs", json={"as_of": "2025-12-31"})
+    assert run.status_code == 200, run.text
+    assert run.json()["summary"]["finding_count"] == 4
+    assert owner.post(root + "/runs", json={"as_of": "2025-12-31"}).json()["reused"]
+    assert outsider.get(f"/workspace/organizations/{other_org}/findings",
+        params={"run": run.json()["run_id"]}).status_code == 404
+    grid = owner.get(root + "/findings", params={"limit": 1}).json()
+    assert len(grid["items"]) == 1 and grid["next_offset"] == 1
+    assert owner.get(root + "/findings", params={"offset": 1, "limit": 1}).json()["items"] != grid["items"]
+
+    [item] = owner.get(root + "/findings", params={"module": "A", "search": "K0000-03"}).json()["items"]
+    case = root + "/findings/" + item["finding_id"]
+    dossier = owner.get(case).json()
+    assert dossier["related"]["contract"]["reference"] == "K0000"
+    assert outsider.get(case).status_code == 404
+    assert owner.get(root + "/records/related", params={
+        "kind": "contracts", "reference": "K0000", "relationship": "service_deliveries",
+    }).json()["items"]
+    assert owner.post(case + "/transition", json={"status": "confirmed", "reason": "Reviewed"}).status_code == 409
+    assert owner.post(case + "/transition", json={"status": "in_review", "reason": "Inspect the agreement"}).status_code == 200
+    assert owner.post(case + "/notes", json={"text": "Delivery did not have an original invoice."}).status_code == 200
+    assert owner.post(case + "/evidence-review", json={
+        "run_id": run.json()["run_id"], "source": "billing_schedules", "reference": "K0000-03",
+        "text": "Confirmed source schedule from accepted import.",
+    }).status_code == 200
+    assert owner.post(case + "/transition", json={
+        "status": "confirmed", "reason": "Verified delivery and billing schedule",
+        "run_id": run.json()["run_id"], "confirmed_amount": "150.00",
+    }).status_code == 200
+    assert owner.get(root + "/overview").json()["verified_recovery"] == "0.00"
+    assert owner.post(case + "/recoveries", json={
+        "correction_id": 1, "allocation_ref": "NONE", "attestation": "Payment was received",
+    }).status_code == 422
+
+    day = now().date().isoformat()
+    upload("invoices", f"reference,contract_ref,amount,recorded_on,status,currency\nCOR-1,K0000,150,{day},issued,MYR\n".encode())
+    upload("invoice_lines", f"reference,invoice_ref,schedule_ref,amount,recorded_on,status,currency\nCOR-L,COR-1,K0000-03,150,{day},issued,MYR\n".encode())
+    action = owner.post(case + "/corrections", json={"description": "Issued a corrective invoice", "invoice_ref": "COR-1"})
+    assert action.status_code == 201, action.text
+    assert owner.get(root + "/recoveries").json()["verified_amount"] == "0.00"
+    upload("payments", f"reference,customer_ref,amount,recorded_on,status,currency\nCOR-P,C0000,150,{day},received,MYR\n".encode())
+    upload("payment_allocations", f"reference,payment_ref,invoice_ref,amount,recorded_on,status,currency\nCOR-A,COR-P,COR-1,150,{day},allocated,MYR\n".encode())
+    recovery = {"correction_id": action.json()["id"], "allocation_ref": "COR-A",
+                "attestation": "Matched the received cash to the corrective invoice."}
+    result = owner.post(case + "/recoveries", json=recovery)
+    assert result.status_code == 201, result.text
+    assert result.json()["verified_amount"] == "150.00"
+    assert owner.post(case + "/recoveries", json=recovery).status_code == 409
+    assert owner.get(root + "/overview").json()["verified_recovery"] == "150.00"
+    history = owner.get(case + "/history").json()["items"]
+    assert history[0]["action"] == "recovery_verified"
+    assert owner.post(case + "/transition", json={"status": "closed", "reason": "Received corrective cash."}).status_code == 200
+    newer = owner.post(root + "/runs", json={"as_of": "2025-12-31", "payment_grace_days": 31}).json()
+    assert newer["run_id"] != run.json()["run_id"]
+    assert owner.get(case).json()["case"]["investigation_status"] == "closed"
+    with identity_engine.begin() as conn:
+        ident = conn.scalar(select(accounts.c.id).where(accounts.c.email == credentials["email"]))
+        conn.execute(update(memberships).where(memberships.c.organization_id == org,
+                                               memberships.c.account_id == ident).values(role="member"))
+    assert owner.get(case).status_code == 200
+    assert owner.post(case + "/notes", json={"text": "Unauthorized role"}).status_code == 403
+    assert owner.post(root + "/runs", json={"as_of": "2025-12-31"}).status_code == 403

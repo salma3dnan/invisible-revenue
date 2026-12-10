@@ -39,6 +39,9 @@ def identity_engine(request, monkeypatch, tmp_path):
         with engine.begin() as conn:
             ids = list(conn.scalars(select(memberships.c.organization_id).join(accounts)
                                     .where(accounts.c.email.like("%@identity-tests.invalid"))))
+            for table in reversed(metadata.sorted_tables):
+                if "organization_id" in table.c:
+                    conn.execute(delete(table).where(table.c.organization_id.in_(ids)))
             conn.execute(delete(accounts).where(accounts.c.email.like("%@identity-tests.invalid")))
             conn.execute(delete(identity.organizations).where(identity.organizations.c.id.in_(ids)))
     engine.dispose()

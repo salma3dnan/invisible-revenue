@@ -1,4 +1,4 @@
-"""Invisible Revenue application entry point: foundation endpoints only."""
+"""Invisible Revenue application entry point."""
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -8,16 +8,18 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.db import get_engine
 from app.identity import origin_allowed, router as identity_router
+from app.workspace.api import router as workspace_router
 
 app = FastAPI(title="Invisible Revenue", version="0.1.0")
 
 
 app.include_router(identity_router)
+app.include_router(workspace_router)
 
 
 @app.middleware("http")
 async def private_identity_responses(request: Request, call_next):
-    private = request.url.path.startswith("/identity/")
+    private = request.url.path.startswith(("/identity/", "/workspace/"))
     if private and request.method not in {"GET", "HEAD", "OPTIONS"}:
         try:
             origin_allowed(request)

@@ -111,7 +111,7 @@ def list_tenant_imports(engine, organization_id, token, *, after=None, limit=50)
 
 
 def _import_file(engine, organization_id, table_name, filename, data, *,
-                 dry_run, column_mapping, authorize=None):
+                 dry_run, column_mapping, authorize=None, on_result=None, actor_kind=None):
     if table_name not in SUPPORTED_SOURCES:
         raise ValueError("Unsupported source")
 
@@ -154,7 +154,7 @@ def _import_file(engine, organization_id, table_name, filename, data, *,
             conn.execute(insert(batch).values(**evidence, reference=reference, status=outcome))
             conn.execute(insert(import_batch_events).values(
                 organization_id=organization_id, batch_ref=reference, source_type=table_name,
-                actor_kind="tenant_credential" if authorize is not None else "trusted_operator",
+                actor_kind=actor_kind or ("tenant_credential" if authorize is not None else "trusted_operator"),
                 outcome=outcome,
             ))
 
@@ -206,6 +206,12 @@ def _import_file(engine, organization_id, table_name, filename, data, *,
                         **evidence, reference=reference, batch_ref=rejected_key, status=code
                     ))
 
+        if on_result is not None and not dry_run:
+            on_result(conn, rejected_key if failure is not None else key, failure is None)
+
     if failure is not None:
+        # Attach sanitized context for authorized interactive validation.
+        failure.import_reference = None if dry_run else rejected_key
+        failure.import_row = source_row
         raise failure
     return {"accepted": len(rows), "duplicate": False, "dry_run": dry_run}

@@ -86,12 +86,17 @@ def _summary(findings, controls):
     }))
 
 
-def _stored_run(conn, organization_id, run_id):
+def _run_record(conn, organization_id, run_id):
     run = conn.execute(sa.select(detection_runs).where(
         detection_runs.c.organization_id == organization_id, detection_runs.c.run_id == run_id
     )).mappings().one_or_none()
     if run is None:
         raise LookupError("Detection run not found")
+    return dict(run)
+
+
+def _stored_run(conn, organization_id, run_id):
+    run = _run_record(conn, organization_id, run_id)
     findings = detection_findings
     observations = detection_observations
     query = sa.select(
@@ -114,26 +119,31 @@ def run_detection(engine, organization_id, token, policy):
     """Persist an atomic, reproducible snapshot or return its existing run."""
     with engine.begin() as conn:
         _lock_tenant(conn, organization_id, token)
-        snapshot, source_sha = _read_snapshot(conn, organization_id, policy)
-        parameters = policy.serialized()
-        run_id = _digest([organization_id, VERSION, parameters, source_sha])
-        exists = conn.scalar(sa.select(detection_runs.c.run_id).where(
-            detection_runs.c.organization_id == organization_id, detection_runs.c.run_id == run_id
-        ))
-        if exists:
-            return {**_stored_run(conn, organization_id, run_id), "reused": True}
+        return execute_detection(conn, organization_id, policy, include_findings=True)
 
-        billing = Billing.from_snapshot(snapshot)
-        payments, controls = detect_payments(snapshot, billing, policy)
-        findings = [*detect_billing(snapshot, billing, policy), *payments]
-        conn.execute(sa.insert(detection_runs).values(
-            organization_id=organization_id, run_id=run_id, reporting_date=policy.as_of,
-            rule_version=VERSION, source_sha256=source_sha, parameters=parameters,
-            summary=_summary(findings, controls),
-        ))
-        _write_findings(conn, organization_id, run_id, findings)
-        return {**_stored_run(conn, organization_id, run_id), "reused": False}
 
+def execute_detection(conn, organization_id, policy, *, include_findings=False):
+    """Internal engine primitive. Caller authorizes and locks the organization."""
+    stored = _stored_run if include_findings else _run_record
+    snapshot, source_sha = _read_snapshot(conn, organization_id, policy)
+    parameters = policy.serialized()
+    run_id = _digest([organization_id, VERSION, parameters, source_sha])
+    exists = conn.scalar(sa.select(detection_runs.c.run_id).where(
+        detection_runs.c.organization_id == organization_id, detection_runs.c.run_id == run_id
+    ))
+    if exists:
+        return {**stored(conn, organization_id, run_id), "reused": True}
+
+    billing = Billing.from_snapshot(snapshot)
+    payments, controls = detect_payments(snapshot, billing, policy)
+    findings = [*detect_billing(snapshot, billing, policy), *payments]
+    conn.execute(sa.insert(detection_runs).values(
+        organization_id=organization_id, run_id=run_id, reporting_date=policy.as_of,
+        rule_version=VERSION, source_sha256=source_sha, parameters=parameters,
+        summary=_summary(findings, controls),
+    ))
+    _write_findings(conn, organization_id, run_id, findings)
+    return {**stored(conn, organization_id, run_id), "reused": False}
 
 def _write_findings(conn, organization_id, run_id, findings):
     existing = set(conn.scalars(sa.select(detection_findings.c.finding_id).where(

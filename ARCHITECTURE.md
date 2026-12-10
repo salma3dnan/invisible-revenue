@@ -450,3 +450,21 @@ an account verification, recovery and administration policy. This
 phase has no email verification, password reset, MFA, invitations or
 role-management endpoints. There is no self-service path to join an
 existing organization, and setup never accepts a client-supplied role.
+
+## Phase 7 financial workspace boundary
+
+The private workspace API is rooted at `/workspace/organizations/{org}`.
+The browser reaches it through specific same-origin proxy mappings.
+Every request verifies the interactive session and organization
+membership. Owner-only writes recheck permission under database locks.
+The shared organization lock serializes imports, detection and
+investigation mutations. The API invokes engine and ingestion
+primitives internally and keeps offline credentials outside the browser.
+
+Migration `a71a0f1d0001` adds case reviews, corrective actions, verified
+recoveries and actor-attributed audit events. Historical observations
+stay immutable and confirmation references the reviewed observation.
+Verified recovery requires an issued corrective invoice for the case
+schedule, a received payment for its customer, and a valid funded
+allocation. Allocations and corrective invoices cannot be reused
+across cases. Confirmed and verified amounts come from separate records.

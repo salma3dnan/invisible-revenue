@@ -342,3 +342,10 @@ and [Compose/browser](https://github.com/salma3dnan/invisible-revenue/actions/ru
 workflows passed.
 
 Phase 7 awaits explicit senior architect approval.
+
+## Phase 7 API checkpoint
+
+Phase 6 was accepted at `9b0b14f`. Phase 7 branches from that handover.
+The authenticated financial workspace API, investigation and settlement
+models, and migration `a71a0f1d0001` are implemented. Frontend
+integration and final browser and hosted regression verification follow.

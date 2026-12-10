@@ -18,8 +18,7 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
-from app.detection.schema import metadata as target_metadata
-from app import identity_schema  # Register interactive identity tables.
+from app.workspace.schema import metadata as target_metadata
 import os
 if os.getenv("DATABASE_URL"):
     config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"].replace("%", "%%"))
