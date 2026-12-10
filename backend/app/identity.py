@@ -7,9 +7,10 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from threading import BoundedSemaphore
+from typing import Annotated
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException, Path, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
@@ -195,7 +196,7 @@ def create_organization(body: OrganizationInput, request: Request):
 
 
 @router.get("/organizations/{organization_id}")
-def get_organization(organization_id: int, request: Request):
+def get_organization(organization_id: Annotated[int, Path(ge=1, le=2147483647)], request: Request):
     with get_engine().connect() as conn:
         account = authenticated(conn, request)
         row = conn.execute(organization_membership(account["id"]).where(organizations.c.id == organization_id)

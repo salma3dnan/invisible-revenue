@@ -481,3 +481,12 @@ cookie flags, expiration, logout replay, cross-tenant access, rejection
 of injected roles, origin enforcement and concurrent onboarding. The
 local Next.js production build and TypeScript passed. Hosted regression
 and browser verification are in progress.
+
+### Phase 6 browser checkpoint correction
+
+The first Compose run reached the identity flow but the invalid sign-in
+assertion selected both the inline validation message and Next.js's
+route announcer. The test now scopes errors to the form, waits for the
+registration route before filling fields and uses keyboard modality
+for the visible focus check. The Chromium flow then passed against
+the local production build at 1440, 768 and 390 CSS pixels.

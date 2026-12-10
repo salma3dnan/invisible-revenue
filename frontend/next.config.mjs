@@ -1,6 +1,6 @@
 /** Same-origin proxy for health checks and the interactive identity allowlist. */
 const internalApiOrigin = process.env.INTERNAL_API_ORIGIN;
-if (internalApiOrigin && !['http://api:8000', 'http://127.0.0.1:8000'].includes(internalApiOrigin)) {
+if (internalApiOrigin && internalApiOrigin !== 'http://api:8000' && !/^http:\/\/127\.0\.0\.1:[0-9]+$/.test(internalApiOrigin)) {
   throw new Error('INTERNAL_API_ORIGIN must be the internal Compose or loopback API origin');
 }
 const api = internalApiOrigin ?? 'http://127.0.0.1:8000';

@@ -134,3 +134,16 @@ def test_repeatable_onboarding_under_concurrency(identity_engine):
     with ThreadPoolExecutor(2) as executor:
         assert sorted(executor.map(create, range(2))) == [201, 409]
     assert len(browser.get("/identity/session").json()["organizations"]) == 1
+
+
+def test_repeated_invalid_sign_in_temporarily_locks_account(identity_engine):
+    browser = client()
+    body, _ = register(browser)
+    browser.post("/identity/logout", json={})
+    for _ in range(5):
+        assert browser.post("/identity/login", json={**body, "password": "wrong password"}).status_code == 401
+    assert browser.post("/identity/login", json=body).status_code == 401
+    with identity_engine.begin() as conn:
+        conn.execute(update(accounts).where(accounts.c.email == body["email"])
+                     .values(retry_after=identity.now() - timedelta(seconds=1)))
+    assert browser.post("/identity/login", json=body).status_code == 200

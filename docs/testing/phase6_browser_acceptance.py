@@ -40,8 +40,9 @@ with sync_playwright() as playwright:
         page.get_by_label("Email address").fill("missing@example.invalid")
         page.get_by_label("Password").fill("invalid fixture password")
         sign_in.click()
-        expect(page.get_by_role("alert")).to_contain_text("Email or password is incorrect")
+        expect(page.locator("form").get_by_role("alert")).to_contain_text("Email or password is incorrect")
         page.get_by_role("link", name="Create an account").click()
+        expect(page.get_by_role("heading", name="Create your account")).to_be_visible()
         email = f"archive-demo-{uuid4().hex[:10]}@example.invalid"
         password = f"Disposable fixture {uuid4().hex}"
         page.get_by_label("Email address").fill(email)
@@ -51,12 +52,13 @@ with sync_playwright() as playwright:
         capture(page, "onboarding", width, height)
         page.get_by_label("Organization name").fill("  ")
         page.get_by_role("button", name="Create organization").click()
-        expect(page.get_by_role("alert")).to_be_visible()
+        expect(page.locator("form").get_by_role("alert")).to_be_visible()
         page.get_by_label("Organization name").fill("North Archive Demo")
         page.get_by_role("button", name="Create organization").click()
         expect(page).to_have_url(f"{base}/workspace")
         expect(page.get_by_role("heading", name="North Archive Demo")).to_be_visible()
         expect(page.get_by_text("Unavailable · Phase 7")).to_have_count(5)
+        page.keyboard.press("Tab")
         page.get_by_role("link", name="Financial workflows").focus()
         assert page.get_by_role("link", name="Financial workflows").evaluate(
             "e => getComputedStyle(e).outlineStyle !== 'none'")
