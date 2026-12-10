@@ -558,3 +558,12 @@ Early browser attempts found stale workspace state after client-side
 navigation and an ambiguous dialog locator. Financial screens now use
 normal navigation and refresh their stored results after successful
 mutations. The browser lifecycle then passed.
+
+### Phase 7 confirmation across detection runs
+
+A later run classified a previously confirmed schedule under a
+different rule. The lifecycle regression on SQLite and PostgreSQL
+verified the finding stays visible, its positive confirmation is
+rejected, and the overview excludes the overlapping exposure. The
+new migration also upgraded a PostgreSQL database with existing
+Phase 7 case and recovery data.

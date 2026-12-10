@@ -3,7 +3,7 @@
 import hashlib
 import json
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
 import sqlalchemy as sa
@@ -140,6 +140,7 @@ def execute_detection(conn, organization_id, policy, *, include_findings=False):
     conn.execute(sa.insert(detection_runs).values(
         organization_id=organization_id, run_id=run_id, reporting_date=policy.as_of,
         rule_version=VERSION, source_sha256=source_sha, parameters=parameters,
+        detected_at=datetime.now(timezone.utc),
         summary=_summary(findings, controls),
     ))
     _write_findings(conn, organization_id, run_id, findings)

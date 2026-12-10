@@ -80,3 +80,15 @@ recoveries = sa.Table(
     sa.CheckConstraint("amount > 0"),
     sa.Index("ix_case_recoveries_org_case", "organization_id", "finding_id"),
 )
+
+exposure_scopes = sa.Table(
+    "case_exposure_scopes", metadata,
+    sa.Column("organization_id", sa.Integer, primary_key=True),
+    sa.Column("finding_id", sa.String(64), primary_key=True),
+    sa.Column("schedule_ref", sa.String(80), primary_key=True),
+    sa.ForeignKeyConstraint(["organization_id", "finding_id"],
+                            ["case_reviews.organization_id", "case_reviews.finding_id"]),
+    sa.ForeignKeyConstraint(["organization_id", "schedule_ref"],
+                            ["billing_schedules.organization_id", "billing_schedules.reference"]),
+    sa.Index("ix_case_exposure_scopes_org_schedule", "organization_id", "schedule_ref"),
+)

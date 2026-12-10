@@ -118,6 +118,24 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     newer = owner.post(root + "/runs", json={"as_of": "2025-12-31", "payment_grace_days": 31}).json()
     assert newer["run_id"] != run.json()["run_id"]
     assert owner.get(case).json()["case"]["investigation_status"] == "closed"
+
+    # A later partial invoice changes the detector family from A to B.
+    # The existing confirmation still owns the billing schedule.
+    later = owner.post(root + "/runs", json={"as_of": day})
+    assert later.status_code == 200, later.text
+    [overlap] = owner.get(root + "/findings", params={"module": "B", "search": "K0000-03"}).json()["items"]
+    assert overlap["suspected_exposure"] != "0.00"
+    other_case = root + "/findings/" + overlap["finding_id"]
+    assert owner.post(other_case + "/transition", json={"status": "in_review", "reason": "Later billing observation"}).status_code == 200
+    overlap_denied = owner.post(other_case + "/transition", json={
+        "status": "confirmed", "reason": "Review later observation",
+        "run_id": later.json()["run_id"], "confirmed_amount": "10.00",
+    })
+    assert overlap_denied.status_code == 409 and "already supports confirmed exposure" in overlap_denied.text
+    result = owner.get(root + "/overview").json()
+    assert result["confirmed_exposure"] == "150.00"
+    assert overlap["finding_id"] not in {row["finding_id"] for row in result["priority_findings"]}
+
     with identity_engine.begin() as conn:
         ident = conn.scalar(select(accounts.c.id).where(accounts.c.email == credentials["email"]))
         conn.execute(update(memberships).where(memberships.c.organization_id == org,

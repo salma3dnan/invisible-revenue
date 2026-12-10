@@ -5,6 +5,7 @@ import sqlalchemy as sa
 from app.detection.schema import detection_findings as findings, detection_observations as observations, detection_runs as runs
 from app.identity_schema import accounts
 from app.workspace.access import ZERO
+from app.workspace.exposure import confirmed_scopes, schedule_scope
 from app.workspace.schema import events, metadata, recoveries, review
 
 
@@ -56,11 +57,18 @@ def overview(conn, org):
     categories = []
     suspect = ZERO
     if current is not None:
-        query = sa.select(current).where(current.c.investigation_status.in_(("open", "in_review")))
-        top = page(conn, query.order_by(current.c.priority_order, current.c.suspected_exposure.desc(),
-                                       current.c.finding_id), 0, 5)["items"]
-        suspect = conn.scalar(sa.select(sa.func.coalesce(sa.func.sum(current.c.suspected_exposure), ZERO))
-                              .where(current.c.investigation_status.in_(("open", "in_review"))))
+        claims = confirmed_scopes(conn, org)
+        query = (sa.select(current).where(current.c.investigation_status.in_(("open", "in_review")))
+                 .order_by(current.c.priority_order, current.c.suspected_exposure.desc(), current.c.finding_id))
+        for row in conn.execute(query.execution_options(yield_per=250)).mappings():
+            scope = schedule_scope(row["subject_table"], row["subject_reference"], row["evidence"])
+            if row["suspected_exposure"] > ZERO and any(
+                ref in claims and claims[ref] != row["run_id"] for ref in scope
+            ):
+                continue
+            suspect += row["suspected_exposure"]
+            if len(top) < 5:
+                top.append(dict(row))
         categories = [dict(row) for row in conn.execute(
             sa.select(current.c.classification, sa.func.count().label("count"))
             .group_by(current.c.classification).order_by(current.c.classification)).mappings()]

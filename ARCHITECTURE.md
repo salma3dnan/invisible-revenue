@@ -468,6 +468,9 @@ Verified recovery requires an issued corrective invoice for the case
 schedule, a received payment for its customer, and a valid funded
 allocation. Allocations and corrective invoices cannot be reused
 across cases. Confirmed and verified amounts come from separate records.
+Migration `a71a0f1d0002` records schedule scope for positive decisions
+and backfills existing Phase 7 cases. Its cross-run check prevents a
+later rule classification from reserving an already confirmed schedule.
 
 ### Interactive financial contracts
 

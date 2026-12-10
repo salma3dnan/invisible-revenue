@@ -264,8 +264,11 @@ The current overview uses one explicitly identified detection run for
 suspected exposure, outstanding receivables and unallocated cash.
 Suspected exposure totals open and in-review observations only. A human
 decision pins a confirmed amount to one observed finding and requires
-it to remain within the observed exposure. Confirmed totals come from
-case reviews and remain visible after closure. Verified recovery comes
+it to remain within the observed exposure. A positive confirmation
+records the supporting billing schedules. Later detection snapshots
+cannot confirm the same schedule again. The finding remains visible
+in the register and the overview omits the overlapping exposure.
+Confirmed totals come from case reviews and remain visible after closure. Verified recovery comes
 from unique settlement events and is shown independently. An issued
 invoice or confirmed case alone creates no verified recovery.
 

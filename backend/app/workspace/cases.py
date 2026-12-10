@@ -12,6 +12,7 @@ from app.detection.schema import detection_findings as findings, detection_obser
 from app.identity import aware, now
 from app.identity_schema import accounts, memberships
 from app.workspace.access import ZERO, audit
+from app.workspace.exposure import register_claim
 from app.workspace.schema import corrections, events, metadata, recoveries, review
 
 TRANSITIONS = {
@@ -155,6 +156,8 @@ def transition(conn, organization_id, case, actor_id, status, reason, run_id, co
         update_review(conn, organization_id, finding_id, {
             "confirmed_amount": confirmed_amount, "confirmed_at": now(), "confirmed_run_id": run_id,
         })
+        if confirmed_amount > ZERO:
+            register_claim(conn, organization_id, finding_id, case, observed)
         detail.update({"amount": str(confirmed_amount), "run_id": run_id})
     conn.execute(update(findings).where(findings.c.organization_id == organization_id,
                                         findings.c.finding_id == finding_id).values(investigation_status=status))

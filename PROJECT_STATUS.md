@@ -358,3 +358,9 @@ API data and the Phase 5 design system. Local Chromium completed import
 preview and confirmation, deterministic detection, dossier review,
 corrective invoice and verified settlement. The current branch includes
 the full browser workflow for hosted Compose testing.
+
+## Phase 7 accounting checkpoint
+
+Migration `a71a0f1d0002` adds a guard against duplicate confirmation
+when a later run reports the same billing schedule under a different
+rule. The overlap regression passed on SQLite and PostgreSQL.
