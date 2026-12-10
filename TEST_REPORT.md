@@ -140,3 +140,6 @@ docker compose up -d
 # Re-check endpoints; docker compose down keeps the local database volume.
 ```
 The pinned Ubuntu 24.04 GitHub acceptance workflow is the canonical reproducible automated browser test. An application production preview, full finance flows, authentication and multi-tenant data security are **not** implied by this infrastructure acceptance.
+
+## Phase 3 regression correction
+Prior backend run 48478011886 reported 10 passed, 1 failed (shared metadata table count); frontend passed, per architect review. Corrected scope of foundation model test without changing Decimal or uniqueness assertions. Exact migration table sets checked at foundation and head. New CI results pending; no acceptance claimed.

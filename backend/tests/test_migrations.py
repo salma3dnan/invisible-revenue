@@ -36,10 +36,13 @@ def test_initial_migration_roundtrip(tmp_path):
     financial = {"invoices", "payments", "payment_allocations", "billing_schedules"}
     run_alembic(url, "upgrade", "b02151f4a9df")
     check("b02151f4a9df", foundation, financial)
+    assert set(inspect(engine).get_table_names()) == foundation | {"alembic_version"}
     run_alembic(url, "upgrade", "c31a0f1d0001")
     check("c31a0f1d0001", foundation | financial)
     run_alembic(url, "upgrade", "head")
     check(head, foundation | financial)
+    from app.phase3_schema import metadata
+    assert set(inspect(engine).get_table_names()) == set(metadata.tables) | {"alembic_version"}
     run_alembic(url, "downgrade", "b02151f4a9df")
     check("b02151f4a9df", foundation, financial)
     run_alembic(url, "upgrade", "head")

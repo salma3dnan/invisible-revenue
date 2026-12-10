@@ -13,7 +13,7 @@ from app.models import Base, Organization, Customer, Contract
 
 def test_initial_schema_and_monetary_precision():
     engine = create_engine("sqlite+pysqlite:///:memory:")
-    Base.metadata.create_all(engine)
+    Base.metadata.create_all(engine, tables=[Organization.__table__, Customer.__table__, Contract.__table__])
     assert set(inspect(engine).get_table_names()) == {"organizations", "customers", "contracts"}
     with Session(engine) as session:
         organization = Organization(name="Fictional MYR Services Sdn Bhd")
