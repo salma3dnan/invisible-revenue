@@ -231,3 +231,15 @@ handover `82c76e8`. Work proceeds on `phase4-detection-engine`, created
 from the handover commit. Rules A–C now calculate deterministic billing
 and discount findings with Decimal values and source evidence. Payment
 reconciliation, persistence, and full fixture evaluation are in progress.
+
+## Phase 4 payment reconciliation and evidence checkpoint
+
+Billing rules checkpoint `4ce70f177b54304276ffda64b333372f02877bc6` is
+published. Rule D calculates invoice and receipt controls and preserves
+separate monetary classifications for exposure, receivables and cash
+reconciliation. Migration `d41a0f1d0001` adds authenticated, tenant-scoped
+runs, finding identities and evidence observations. The offline entry
+point is `python -m app.detection` from `backend`. Provide the
+organization ID and either `--as-of YYYY-MM-DD` or `--run-id HASH`, then
+supply the tenant credential at the prompt. The full test suite and
+independent manifest evaluation are in progress.

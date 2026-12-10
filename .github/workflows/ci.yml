@@ -1,7 +1,7 @@
 name: Foundation checks
 on:
   push:
-    branches: [main, phase3-data-engineering]
+    branches: [main, phase3-data-engineering, phase4-detection-engine]
   pull_request:
 jobs:
   backend:
@@ -52,7 +52,7 @@ jobs:
           print('PostgreSQL migration and readiness passed')
           PY
       - name: PostgreSQL transactional import integration
-        run: PHASE3_TEST_DATABASE_URL="$DATABASE_URL" python -m pytest -q -s tests/test_phase3_postgres.py
+        run: PHASE3_TEST_DATABASE_URL="$DATABASE_URL" python -m pytest -q -s tests/test_phase3_postgres.py tests/test_detection_postgres.py
   frontend:
     runs-on: ubuntu-latest
     defaults:

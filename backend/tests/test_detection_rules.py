@@ -70,3 +70,74 @@ def test_policy_rounds_down_and_attribution_preserves_cents():
     assert split_cents(Decimal("0.01"), {"b": Decimal("0.01"), "a": Decimal("0.01")}) == {
         "a": Decimal("0.01"), "b": Decimal("0.00"),
     }
+
+
+def payment_results(*rows):
+    from app.detection.payments import detect_payments
+
+    sources = snapshot(*rows)
+    return detect_payments(sources, Billing.from_snapshot(sources), Policy(AS_OF, payment_grace_days=0))
+
+
+def payment_sources(net="100.00"):
+    return [
+        row("billing_schedules", "S", "milestone_due", net, contract_ref="K"),
+        row("invoices", "I", "issued", net, contract_ref="K"),
+        row("invoice_lines", "L", "issued", net, invoice_ref="I", schedule_ref="S"),
+    ]
+
+
+def test_duplicate_and_overpayment_do_not_count_as_exposure():
+    rows = payment_sources()
+    for ref in ("P1", "P2"):
+        rows.extend([
+            row("payments", ref, "received", "60.00", customer_ref="C"),
+            row("payment_allocations", f"A-{ref}", "allocated", "60.00", payment_ref=ref, invoice_ref="I"),
+        ])
+    findings, _ = payment_results(*rows)
+    assert {finding.code: finding.discrepancy for finding in findings} == {
+        "D.POSSIBLE_DUPLICATE": Decimal("60.00"), "D.INVOICE_OVERPAID": Decimal("20.00"),
+    }
+    assert sum(finding.exposure for finding in findings) == Decimal("0.00")
+
+
+def test_partial_payment_and_unallocated_cash_are_distinct():
+    rows = [
+        *payment_sources(),
+        row("payments", "P", "received", "75.00", customer_ref="C"),
+        row("payment_allocations", "A", "allocated", "50.00", payment_ref="P", invoice_ref="I"),
+    ]
+    findings, controls = payment_results(*rows)
+    assert {finding.code: finding.discrepancy for finding in findings} == {
+        "D.UNALLOCATED": Decimal("25.00"), "D.INVOICE_PARTIAL": Decimal("50.00"),
+    }
+    assert controls["outstanding_receivables"] == Decimal("50.00")
+    arrangement = row("payment_arrangements", "T", "approved", "50.00", invoice_ref="I", approved_on=ISSUED_ON)
+    findings, controls = payment_results(*rows, arrangement)
+    assert [finding.code for finding in findings] == ["D.UNALLOCATED"]
+    assert controls["arranged_receivables"] == Decimal("50.00")
+
+
+def test_wrong_customer_and_overallocated_receipt_are_control_variances():
+    findings, _ = payment_results(
+        *payment_sources(),
+        row("payments", "P", "received", "60.00", customer_ref="OTHER"),
+        row("payment_allocations", "A", "allocated", "70.00", payment_ref="P", invoice_ref="I"),
+    )
+    assert {finding.code: finding.discrepancy for finding in findings} == {
+        "D.RECEIPT_OVERALLOCATED": Decimal("10.00"), "D.INVALID_ALLOCATION": Decimal("70.00"),
+        "D.INVOICE_UNPAID": Decimal("100.00"),
+    }
+    assert not any(finding.exposure for finding in findings)
+
+
+def test_valid_credits_and_refunds_reduce_balances():
+    findings, controls = payment_results(
+        *payment_sources(),
+        row("credit_notes", "N", "approved", "10.00", invoice_ref="I"),
+        row("payments", "P", "received", "100.00", customer_ref="C"),
+        row("refunds", "R", "settled", "10.00", payment_ref="P"),
+        row("payment_allocations", "A", "allocated", "90.00", payment_ref="P", invoice_ref="I"),
+    )
+    assert findings == []
+    assert controls["outstanding_receivables"] == Decimal("0.00")

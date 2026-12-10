@@ -51,7 +51,7 @@ def test_initial_migration_roundtrip(tmp_path):
     check(head, foundation | financial)
     with engine.connect() as connection:
         assert connection.scalar(text("SELECT organization_id FROM contracts WHERE id = 1")) == 1
-    from app.phase3_schema import metadata
+    from app.detection.schema import metadata
     assert set(inspect(engine).get_table_names()) == set(metadata.tables) | {"alembic_version"}
     run_alembic(url, "downgrade", "b02151f4a9df")
     check("b02151f4a9df", foundation, financial)

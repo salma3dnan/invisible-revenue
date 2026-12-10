@@ -333,3 +333,13 @@ Three targeted rule tests passed. They cover the inclusive end of the
 billing grace period, approved cancellations, amended and partially
 billed obligations, approved credits and discounts, overlap, and exact
 cent attribution. No dataset performance claim was made at this checkpoint.
+
+## Phase 4 payment reconciliation and evidence checkpoint
+
+- Seven rule tests and the SQLite migration round trip passed.
+- PostgreSQL upgraded from base to `d41a0f1d0001`. The targeted
+  persistence integration passed concurrent request deduplication,
+  stable finding identities, evidence retrieval, result isolation and
+  rejection of a direct cross-organization observation foreign key.
+- Hosted and local full fixture evaluation were in progress when this
+  checkpoint was prepared.
