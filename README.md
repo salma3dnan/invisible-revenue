@@ -1,6 +1,6 @@
 # Invisible Revenue
 
-**Financial Intelligence Archive** — an evidence-led revenue assurance and investigation platform. **Current status: Phase 9 quality assurance on `phase9-quality-assurance`.** Read `AGENTS.md`, `PROJECT_STATUS.md`, `IMPLEMENTATION_PLAN.md`, and original directives in `docs/` before development.
+**Financial Intelligence Archive** — an evidence-led revenue assurance and investigation platform. **Current status: Phase 10 deployment preparation on `phase10-deployment`.** Read `AGENTS.md`, `PROJECT_STATUS.md`, `IMPLEMENTATION_PLAN.md`, and original directives in `docs/` before development.
 
 ### Backend
 
@@ -47,3 +47,8 @@ npx tsc --noEmit
 checks. The Compose acceptance workflow exercises the application in
 Chromium. See [TEST_REPORT.md](TEST_REPORT.md) for acceptance evidence.
 Use fictional data in public demonstrations.
+
+### Deployment
+
+See the [Phase 10 deployment runbook](deploy/README.md) for the HTTPS
+demonstration stack, release workflow, secrets, backup drills and rollback.

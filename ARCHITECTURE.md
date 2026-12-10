@@ -522,3 +522,14 @@ Migration `a81a0f1d0002` adds the recovery adjustment ledger. The
 organization lock serializes adjustment recording and report
 snapshots. Separate historical cutoffs preserve gross settlement
 evidence while accounting for adjustments actually recorded by that time.
+
+## Phase 10 deployment candidate
+
+The production Compose stack places a Caddy HTTPS gateway ahead of a
+standalone Next.js server. The release preserves the browser's
+same-origin proxy and uses a separate access gate for invited demo
+viewers. FastAPI and PostgreSQL remain on private networks. Alembic
+runs as a separate service before API startup. Production readiness
+checks the database revision against the packaged migration head.
+The operator runbook covers TLS provisioning, deploy credentials,
+snapshot validation, rollback and synthetic tenant setup.

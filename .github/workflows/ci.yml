@@ -3,6 +3,7 @@ on:
   push:
     branches: [main, phase3-data-engineering, phase4-detection-engine, phase5-design-system, phase6-frontend-foundation, phase7-core-application, phase8-reporting-reliability, phase9-quality-assurance]
   pull_request:
+  workflow_call:
 jobs:
   backend:
     runs-on: ubuntu-latest

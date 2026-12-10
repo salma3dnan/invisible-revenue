@@ -476,3 +476,13 @@ automation, backup/restore and rollback verification, PostgreSQL and
 TLS browser smoke tests, and an authorized host and public DNS.
 The next action is to exercise the production stack on disposable
 infrastructure and publish evidence. Phase 11 remains outside scope.
+
+### Release automation checkpoint
+
+Published production stack baseline `5e3d46a310dca7292a9605e7cec3da86e9218871`.
+The current candidate adds exact-revision release automation, a GitHub
+Actions gate, a pre-release backup, isolated restore verification and
+a host operator runbook. Standalone output passed the local Next.js
+build and TypeScript check. No changes to the accepted financial code
+or schema head were made. The next action is to verify the published
+CI run and obtain a host and DNS for a public-certificate release.

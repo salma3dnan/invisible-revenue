@@ -21,10 +21,12 @@ def app_origin() -> str:
         if production_enabled():
             # A browser serializes the origin without an explicit default HTTPS port.
             labels = hostname.split(".")
+            port = parsed.port
+            canonical = f"https://{hostname}" + (f":{port}" if port and port != 443 else "")
             if (len(labels) < 2 or len(hostname) > 253 or not labels[-1][0:1].isalpha()
                     or not all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
                                for label in labels)
-                    or origin != f"https://{hostname}"):
+                    or origin != canonical):
                 raise ValueError
         elif (not hostname or parsed.username is not None or parsed.path or parsed.query
               or parsed.fragment or parsed.scheme not in {"http", "https"}

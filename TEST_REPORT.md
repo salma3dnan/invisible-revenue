@@ -797,3 +797,17 @@ recovered. Production configuration is additive. The accepted
 `a81a0f1d0002` migration and financial logic were preserved.
 `git diff --check` passed. PostgreSQL, HTTPS, browser and rollback
 verification are pending at this checkpoint.
+
+### Phase 10 release automation checkpoint
+
+- Local baseline pytest passed 42 tests, with 18 PostgreSQL cases
+  skipped before the database was available. npm audit returned zero
+  advisories. npm build and TypeScript passed using standalone output.
+- The Cloud Docker build initially lacked the session CA. Retrying
+  with a BuildKit secret resolved registry TLS and hit the Cloud
+  filesystem quota. Production Compose testing was moved to the
+  GitHub Actions candidate workflow. A hybrid Cloud stack with a
+  PostgreSQL container and host-run FastAPI, standalone Next.js and
+  Caddy was started for independent HTTPS verification.
+- External host credentials, DNS, validated public TLS, release job
+  execution and external browser verification remain pending.

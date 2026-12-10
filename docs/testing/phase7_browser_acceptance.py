@@ -19,15 +19,27 @@ axe_path = os.getenv("PHASE9_AXE_PATH")
 accessibility = []
 
 base = os.getenv("FOUNDATION_BASE_URL", "http://localhost:3000")
-directory = Path("docs/design/screenshots")
+directory = Path(os.getenv("IR_SCREENSHOT_DIRECTORY", "docs/design/screenshots"))
 directory.mkdir(parents=True, exist_ok=True)
 expect.set_options(timeout=20000)
 
 with sync_playwright() as playwright, TemporaryDirectory() as fixture_directory:
     root = Path(fixture_directory)
     counts, _ = generate(root, customers=2, contracts=3)
-    browser = playwright.chromium.launch(executable_path=os.getenv("SHOWCASE_CHROMIUM"))
-    page = browser.new_page(viewport={"width": 1440, "height": 1000}, reduced_motion="reduce")
+    browser_options = {"executable_path": os.getenv("SHOWCASE_CHROMIUM")}
+    context_options = {}
+    if hostname := os.getenv("IR_BROWSER_LOOPBACK_HOST"):
+        browser_options["args"] = [f"--host-resolver-rules=MAP {hostname} 127.0.0.1", "--no-proxy-server"]
+        # The test harness independently validates the disposable CA with curl.
+        context_options["ignore_https_errors"] = True
+    if username := os.getenv("IR_BROWSER_GATE_USER"):
+        context_options["http_credentials"] = {
+            "username": username, "password": os.environ["IR_BROWSER_GATE_PASSWORD"],
+            "origin": base,
+        }
+    browser = playwright.chromium.launch(**browser_options)
+    page = browser.new_page(viewport={"width": 1440, "height": 1000}, reduced_motion="reduce",
+                            **context_options)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
 
@@ -80,6 +92,9 @@ with sync_playwright() as playwright, TemporaryDirectory() as fixture_directory:
     workspace = page.url.split("#")[0]
     org = workspace.rstrip("/").split("/")[-1]
     assert org.isdecimal()
+    if base.startswith("https://"):
+        cookie = next(cookie for cookie in page.context.cookies() if cookie["name"] == "__Host-ir_session")
+        assert cookie["secure"] and cookie["httpOnly"] and cookie["sameSite"] == "Strict" and cookie["path"] == "/"
 
     def capture(name, viewport="desktop"):
         page.evaluate("document.fonts.ready")
@@ -88,12 +103,17 @@ with sync_playwright() as playwright, TemporaryDirectory() as fixture_directory:
         qa_capture(name, viewport)
 
     def upload(table, content):
-        result = page.request.post(f"{base}/api/financial/{org}/imports", headers={"Origin": base}, data={
+        result = page.evaluate("""async ([path, body]) => {
+            const response = await fetch(path, {
+                method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
+            });
+            return {status: response.status, data: response.ok ? await response.json() : null};
+        }""", [f"/api/financial/{org}/imports", {
             "table": table, "filename": f"{table}.csv", "content": base64.b64encode(content).decode(), "confirm": True,
-        })
-        assert result.status == 200, f"{table}: HTTP {result.status}"
-        assert not result.json()["duplicate"]
-        return result.json()["accepted"]
+        }])
+        assert result["status"] == 200, f"{table}: HTTP {result['status']}"
+        assert not result["data"]["duplicate"]
+        return result["data"]["accepted"]
 
     page.get_by_role("link", name="Data imports", exact=True).click()
     expect(page.get_by_role("heading", name="Data imports")).to_be_visible()
@@ -245,7 +265,8 @@ with sync_playwright() as playwright, TemporaryDirectory() as fixture_directory:
         expect(page).to_have_url(f"{base}/login")
         page.goto(report_url)
         expect(page).to_have_url(f"{base}/login")
-        assert page.request.get(f"{base}/api/financial/{org}/reports").status == 401
+        assert page.evaluate("async (path) => (await fetch(path)).status",
+                             f"/api/financial/{org}/reports") == 401
         qa_capture("login", "mobile")
         page.goto(base)
         qa_capture("landing", "mobile")

@@ -35,7 +35,7 @@ services:
     command: [uvicorn, app.main:app, --host, 0.0.0.0, --no-access-log]
     environment:
       IR_ENVIRONMENT: production
-      APP_ORIGIN: https://${IR_PUBLIC_HOST:?set the canonical public hostname}
+      APP_ORIGIN: ${IR_PUBLIC_ORIGIN:-https://${IR_PUBLIC_HOST:?set the canonical public hostname}}
       DATABASE_URL: postgresql+psycopg://ir_app:${IR_DB_PASSWORD:?set an application database password}@db:5432/invisible_revenue
     networks: [data, application]
     depends_on:

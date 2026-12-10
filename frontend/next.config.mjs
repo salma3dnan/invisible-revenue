@@ -7,6 +7,7 @@ const api = internalApiOrigin ?? 'http://127.0.0.1:8000';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  output: "standalone",
   // CI captures the authentic foundation page without Next.js development chrome.
   devIndicators: false,
   async headers() {
