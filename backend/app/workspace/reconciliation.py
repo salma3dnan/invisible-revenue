@@ -30,8 +30,8 @@ def recorded_source(row):
 
 
 def review_one(conn, org, recovery, today):
-    allocation_table, payment_table, refund_table, credit_table = (
-        metadata.tables[name] for name in ("payment_allocations", "payments", "refunds", "credit_notes"))
+    allocation_table, payment_table, refund_table, credit_table, invoices = (
+        metadata.tables[name] for name in ("payment_allocations", "payments", "refunds", "credit_notes", "invoices"))
     reference = recovery["allocation_ref"]
     allocation = conn.execute(sa.select(allocation_table).where(
         allocation_table.c.organization_id == org, allocation_table.c.reference == reference)).mappings().one()
@@ -68,6 +68,10 @@ def review_one(conn, org, recovery, today):
             return {**base, "status": "unresolved", "reason": "shared_receipt_refund"}
         if refund_rows and any(row["status"] not in POSTED_REFUNDS or row["recorded_on"] < receipt["recorded_on"] for row in refund_rows):
             base["warning"] = "refund_status_or_date_unverified"
+        invoice_status = conn.scalar(sa.select(invoices.c.status).where(
+            invoices.c.organization_id == org, invoices.c.reference == allocation["invoice_ref"]))
+        if invoice_status in VOID:
+            base["warning"] = "void_invoice_requires_settlement_review"
         if credits:
             base["warning"] = "credit_note_requires_settlement_review"
         target = max(amount - capacity, ZERO) if refunded else ZERO

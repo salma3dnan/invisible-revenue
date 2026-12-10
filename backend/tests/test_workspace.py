@@ -3,8 +3,10 @@ import base64
 import csv
 import io
 from decimal import Decimal
+from concurrent.futures import ThreadPoolExecutor
 
 from sqlalchemy import select, update
+from sqlalchemy.exc import OperationalError
 
 from app.identity import now
 from app.identity_schema import accounts, memberships
@@ -75,7 +77,23 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     assert outsider.get(frozen_path).status_code == 404
     assert outsider.get(f"/workspace/organizations/{other_org}/reports/{frozen_id}").status_code == 404
     assert outsider.get(root + "/audit").status_code == 404
+    assert owner.post(root + "/reports", json={"basis": "historical"}).status_code == 422
+    assert owner.get(frozen_path, params={"limit": 101}).status_code == 422
+    assert client().get(frozen_path).status_code == 401
     assert owner.get(frozen_path, params={"limit": 1}).json()["next_offset"] == 1
+    with monkeypatch.context() as patch:
+        patch.setattr(api.reporting, "MAX_ROWS", 2)
+        assert owner.post(root + "/reports", json={"run_id": run.json()["run_id"]}).status_code == 413
+
+    def unavailable_engine():
+        raise OperationalError(None, None, RuntimeError("private connection detail"))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(api, "get_engine", unavailable_engine)
+        unavailable = owner.get(frozen_path)
+        assert unavailable.status_code == 503
+        assert "private connection detail" not in unavailable.text
+
 
     [item] = owner.get(root + "/findings", params={"module": "A", "search": "K0000-03"}).json()["items"]
     case = root + "/findings/" + item["finding_id"]
@@ -178,6 +196,8 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     for kind in ("executive", "findings", "recovery"):
         pdf = owner.get(csv_path, params={"kind": kind, "format": "pdf"})
         assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF-"), pdf.text
+        if kind == "executive":
+            assert owner.get(csv_path, params={"kind": kind, "format": "pdf"}).content == pdf.content
     dossier_id = owner.post(root + "/reports", json={"finding_id": confirmed["finding_id"],
         "run_id": run.json()["run_id"], "basis": "current"}).json()["id"]
     assert owner.get(root + "/reports/" + dossier_id + "/download",
@@ -188,8 +208,13 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     [pending] = owner.get(root + "/reconciliation").json()["items"]
     assert pending["status"] == "unresolved" and pending["pending_amount"] == "0.00"
     upload("refunds", f"reference,payment_ref,amount,recorded_on,status,currency\nRF-POSTED,COR-P,40,{day},posted,MYR\n".encode())
-    [adjusted] = owner.post(root + "/reconciliation", json={}).json()["items"]
-    assert adjusted["status"] == "adjusted" and adjusted["deducted"] == "40.00"
+    def reconcile(_):
+        return owner.post(root + "/reconciliation", json={}).json()["items"][0]
+
+    with ThreadPoolExecutor(2) as pool:
+        concurrent = list(pool.map(reconcile, range(2)))
+    assert sum(row["status"] == "adjusted" for row in concurrent) == 1
+    assert all(row["deducted"] == "40.00" for row in concurrent)
     [retried] = owner.post(root + "/reconciliation", json={}).json()["items"]
     assert retried["pending_amount"] == "0.00" and retried["deducted"] == "40.00"
     assert owner.get(root + "/overview").json()["verified_recovery"] == "110.00"
@@ -212,6 +237,15 @@ def test_workspace_lifecycle(identity_engine, tmp_path, monkeypatch):
     [failure] = after_failure["recent_failures"]
     assert failure["detail"]["status"] == "failed" and failure["detail"]["discount_limit_bps"] == 20
     assert owner.get(root + "/overview").json()["run"]["run_id"] == later.json()["run_id"]
+
+    # Simulate a source-system void recorded against the existing allocation reference.
+    from app.workspace.schema import metadata
+    allocations = metadata.tables["payment_allocations"]
+    with identity_engine.begin() as conn:
+        conn.execute(update(allocations).where(allocations.c.organization_id == org,
+            allocations.c.reference == "COR-A").values(status="voided"))
+    assert owner.post(root + "/reconciliation", json={}).json()["items"][0]["deducted"] == "150.00"
+    assert owner.get(root + "/overview").json()["verified_recovery"] == "0.00"
 
     with identity_engine.begin() as conn:
         ident = conn.scalar(select(accounts.c.id).where(accounts.c.email == credentials["email"]))

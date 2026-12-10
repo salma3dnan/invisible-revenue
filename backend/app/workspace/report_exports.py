@@ -98,7 +98,7 @@ def render_pdf(payload, kind):
     title = TITLES[kind]
     document = SimpleDocTemplate(output, pagesize=A4, leftMargin=42, rightMargin=42,
                                  topMargin=50, bottomMargin=52, title=title,
-                                 author="Invisible Revenue")
+                                 author="Invisible Revenue", invariant=1)
     ink = colors.HexColor("#26231f")
     burgundy = colors.HexColor("#652d3c")
     stone = colors.HexColor("#e3dacf")

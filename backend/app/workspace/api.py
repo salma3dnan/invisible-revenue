@@ -424,6 +424,8 @@ def report_payload(conn, org, report_id):
 
 @router.post("/reports", status_code=201)
 def create_report(request: Request, org: OrganizationID, data: ReportInput):
+    if data.basis == "historical" and not data.run_id:
+        raise HTTPException(422, "Choose a detection run for a historical report.")
     with scoped(request, org, write=True, reporting_request=True) as (conn, actor):
         exceptions = []
         if not data.run_id or data.basis == "current":

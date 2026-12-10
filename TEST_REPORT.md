@@ -652,3 +652,11 @@ reduced current verified recovery from MYR 150.00 to MYR 110.00.
 Repeating reconciliation made no duplicate adjustment. The
 previously saved report still shows MYR 150.00 in verified recovery.
 Spreadsheet formula protection passed eight focused checks.
+
+A follow-up hardening check covers identical repeated PDF output,
+concurrent reconciliation of one receipt, a source-marked void,
+invalid report scope, output row limits and a sanitized database
+failure. Chromium independently downloaded an executive PDF and
+findings CSV and found the two export events at 1440, 768 and 390
+CSS pixels. The executive PDF rendered on two A4 pages. Its printed
+date, fingerprint and MYR 150.00 matched the saved synthetic report.

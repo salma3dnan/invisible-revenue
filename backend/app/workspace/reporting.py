@@ -87,8 +87,9 @@ def report(conn, org, name, *, run_id, comparison_id, finding_id, created, basis
     if finding_id:
         confirm_query = confirm_query.where(review.c.finding_id == finding_id)
     confirmed = bounded(conn, confirm_query.order_by(review.c.finding_id))
-    claims = dict(conn.execute(sa.select(exposure_scopes.c.schedule_ref, review.c.confirmed_run_id)
-                               .join_from(exposure_scopes, review).where(*scope)).all())
+    claim_rows = bounded(conn, sa.select(exposure_scopes.c.schedule_ref, review.c.confirmed_run_id)
+                         .join_from(exposure_scopes, review).where(*scope))
+    claims = {row["schedule_ref"]: row["confirmed_run_id"] for row in claim_rows}
     recovery_query = sa.select(recoveries, reconciliation.net_amount(org, cutoff)).join_from(recoveries, review,
         (recoveries.c.organization_id == review.c.organization_id) & (recoveries.c.finding_id == review.c.finding_id)
     ).where(*scope, recoveries.c.verified_at <= cutoff)
