@@ -195,3 +195,31 @@ Phase 3 acceptance needs the architect's review. GitHub reported
 `main` as unprotected while its commit remained the accepted Phase 2
 baseline. Preserve the branch boundary. Financial HTTP routes and the
 Phase 4 detection engine remain outside this implementation.
+
+## Phase 3 handover for senior architect review
+
+- **Authorized phase and branch:** Phase 3 on `phase3-data-engineering`.
+- **Verified implementation:** [`459f43627e6d6d1c7d63868811b4083095b47089`](https://github.com/salma3dnan/invisible-revenue/commit/459f43627e6d6d1c7d63868811b4083095b47089)
+  contains all seven published implementation checkpoints.
+- **Database head:** `c31a0f1d0007`. The two prior revisions and their
+  source history were preserved.
+- **Verification:** [Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48482806584)
+  and [Compose/browser checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48482806609)
+  completed successfully. See TEST_REPORT.md for specific evidence.
+- **Production baseline:** `main` points to the accepted
+  `f20df5c2fefec517693ecc83ec72537b6a83dada` commit. GitHub reported
+  `protected: false` and no effective branch rules. The branch settings
+  and ref were left as found. The branch protection requirement remains open.
+- **Security and operational limits:** The credential-based service is
+  offline and expects a trusted application database connection.
+  Directory roles are modeled and are separate from offline import
+  credentials. Exact row lineage for imports predating `0004` is
+  unavailable. Rejected parser evidence is capped at 100 row errors.
+  A constraint failure records the first failing transactional row.
+- **Resume:** Fetch the Phase 3 branch from GitHub. Read this file and
+  TEST_REPORT.md. Run `python -m alembic upgrade head` from `backend`
+  against a disposable PostgreSQL 16 database. Set
+  `PHASE3_TEST_DATABASE_URL` to the same disposable database and run
+  `python -m pytest -q`. The seed workflow is in ARCHITECTURE.md.
+- **Next authorized action:** Senior architect review of the Phase 3
+  implementation and verification. Phase 4 awaits explicit approval.

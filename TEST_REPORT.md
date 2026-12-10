@@ -298,3 +298,31 @@ database totals. The manifest SHA-256 was
   and [Compose/browser checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48482158258)
   completed successfully. Final full-dataset and hosted verification
   for the directory checkpoint were still in progress.
+
+## Phase 3 verified acceptance evidence
+
+Implementation commit
+[`459f43627e6d6d1c7d63868811b4083095b47089`](https://github.com/salma3dnan/invisible-revenue/commit/459f43627e6d6d1c7d63868811b4083095b47089)
+includes seven published checkpoints after `a9573d4`. Review the
+[complete change set](https://github.com/salma3dnan/invisible-revenue/compare/a9573d4...459f436)
+for the 22 implementation and documentation files. The migration chain
+is `b02151f4a9df → c31a0f1d0001 → 0002 → 0003 → 0004 → 0005 → 0006 → 0007`.
+
+| Requirement | Result | Executed evidence |
+| --- | --- | --- |
+| Relational integrity and migration history | Passed | PostgreSQL 16 upgrade, downgrade to the original foundation, and re-upgrade. SQLite verified a backfill on a pre-existing foundation contract. PostgreSQL rejected forged registry, customer, and directory links. Local microchecks verified tenant ownership and MYR 12.34 precision for refunds and renewals. |
+| Trusted tenant context | Passed for the offline service | PostgreSQL rejected missing, wrong-tenant, expired and revoked credentials, and a quality report request for a different tenant. Hosted HTTP checks cover health and readiness. |
+| Deterministic synthetic data | Passed | Generated identical files twice for a 12-month 2025 MYR dataset. Imported 400 customers, 750 contracts, 9,000 deliveries and 8,970 rows each for invoices, lines, receipts and allocations. The controls table above also lists the supplemental sources and SHA-256 checksums, all reproduced in the final CI run. |
+| Four anomaly families | Passed | Independent PostgreSQL queries agreed with the manifest for 15 overdue unbilled deliveries, 15 underbilled schedules, 15 unauthorized discounts and 15 receipts with unallocated balances. |
+| Legitimate exception cases | Passed | Reconciled 15 each for billing grace, approved discounts, amendments, split milestone billing, credit notes, approved cancellations and payment arrangements. |
+| Ingestion, lineage and data quality | Passed | Mapped CSV/XLSX, Excel dry run, idempotent repeat, concurrent upload lock, rollback, row error retention, import audit and paginated history all exercised. The seed CLI created, seeded, reset and re-seeded an explicitly marked three-contract demo. The quality control report matched its MYR 75.00 unallocated amount. |
+| PostgreSQL monetary integrity | Passed | Invoice and line controls both MYR 50,304,818.43. Receipts MYR 50,302,943.43 and allocations MYR 50,301,818.43. The MYR 1,125.00 unallocated balance represents received cash. |
+| Backend and PostgreSQL CI | Passed | 17 standard tests passed and 8 PostgreSQL tests were skipped in the initial step. All 8 passed in the dedicated PostgreSQL 16 step. [Foundation checks](https://github.com/salma3dnan/invisible-revenue/actions/runs/48482806584) |
+| Frontend build and typecheck | Passed | Next.js production build and TypeScript checks passed in the same Foundation workflow. |
+| Docker and browser regressions | Passed | Live API, PostgreSQL, frontend, desktop and mobile Chromium, screenshots, volume-preserving restart and cleanup passed. [Compose and browser run](https://github.com/salma3dnan/invisible-revenue/actions/runs/48482806609) |
+| Repository persistence | Passed | GitHub verified the Phase 3 ref, original ancestor, and matching published tree. The local workspace's first-party GitHub CLI identity lacked push permission, so publication used the official GitHub connector for the repository owner. |
+| Main protection and phase approval | Open | The `main` SHA remains at the accepted baseline. GitHub reported no effective protection. Architect acceptance remains pending. |
+
+The final runs tested the implementation commit cited above. This
+documentation-only handover records those results. No production
+deployment or performance/load capacity assessment was executed.
