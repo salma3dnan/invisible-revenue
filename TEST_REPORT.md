@@ -78,3 +78,65 @@ No production verification, financial precision/recall metrics, deployment, lice
 | `backend` | **PASS** | Python dependency install, pytest, PostgreSQL 16 Alembic `upgrade head`, actual PostgreSQL schema/version and API readiness assertions |
 
 **Important:** CI success verifies only those steps on the published commit. Docker Compose runtime, frontend page in a real browser, screenshots, deployed hosting, and application financial flows remain **not executed / not verified**. Original local npm DNS blocker still exists and is not incorrectly represented as resolved locally.
+
+## Final Phase 2 acceptance evidence — 2026-12-10
+
+### Source, scope and execution environments
+- **Remote source before this report:** `main=203259ba80ec1f7b63ae6a527f52da22ab90e150`; original `204196e` ancestor intact. Remote comparison `3a537890…203259ba`: nine additive commits; changed only the acceptance workflow, Compose read-only health proxy configuration, approved-font frontend dependency/layout, browser script, asset register and two genuine screenshots.
+- **Local runner:** Debian GNU/Linux 13; Python 3.13.5; Node 22.16.0; npm 10.9.2; Chromium 144.0.7559.96; Docker/psql not installed, native GitHub DNS lookup unavailable.
+- **Docker/browser environment:** GitHub Actions Ubuntu 24.04 ephemeral Linux runner, existing Docker Compose services (PostgreSQL 16, Python/FastAPI, Next.js), Playwright Python 1.56.0 Chromium. See [run 48475397783](https://github.com/salma3dnan/invisible-revenue/actions/runs/48475397783): `completed`, conclusion `success`, head `265d380eec114c7d524e60ff63e775f0390bd34b`.
+- **Build and unit CI:** [run 48475397754](https://github.com/salma3dnan/invisible-revenue/actions/runs/48475397754): `completed/success` for `backend` and `frontend`, same source commit.
+
+### Evidence table
+| Check | Exact command / observation | Outcome |
+|---|---|---|
+| Local baseline test | `cd backend && python -m pytest -q` | **PASS**, 8 tests in 3.76s |
+| Local Python compile | `python -m compileall -q backend/app backend/tests` | **PASS** |
+| Local database migration | Set ephemeral SQLite `DATABASE_URL`; `python -m alembic -c alembic.ini upgrade head`, `current`, `downgrade base` | **PASS**, revision `b02151f4a9df` |
+| Local API health | FastAPI TestClient `GET /health` | **PASS**, 200 `status=ok` |
+| Local readiness failures | TestClient, `DATABASE_URL` absent and invalid driver with secret-like value | **PASS**, safe HTTP 503 with generic message, no credential leak |
+| Local readiness success | TestClient with temporary SQLite URL | **PASS**, HTTP 200 `status=ready` |
+| Money precision | SQLAlchemy `Contract.amount`, Decimal, PostgreSQL dialect compile | **PASS** through pytest, `NUMERIC(18,2)` |
+| Git object/whitespace | `git fsck --full --no-reflogs`, `git diff --check` | **PASS** locally; local checkout is older/dirty, not claimed current |
+| Static Docker configuration | Python `yaml.safe_load` on Compose and CI, `docker compose config -q` on hosted runner | **PASS**; db/api/web present |
+| Local Docker attempt | `docker compose up --build` | **NOT VERIFIED locally** — `docker: command not found`, exit 127 |
+| Hosted Docker build/start | `docker compose up --build -d`, `docker compose ps` | **PASS**, three services running; Docker-enabled Ubuntu 24.04 |
+| PostgreSQL schema and Alembic | `docker compose exec -T api python -m alembic -c alembic.ini current`; read-only SQL `SELECT count(*) FROM contracts` | **PASS**, `b02151f4a9df (head)`, table query successful |
+| API live health/readiness | `curl --fail http://127.0.0.1:8000/health` and `/health/ready` | **PASS**, 200 responses and expected JSON statuses |
+| Browser-origin backend connectivity | `curl --fail http://127.0.0.1:3000/api/health` and `/api/ready`; Playwright `fetch('/api/health')` | **PASS** for only the foundation read-only health proxy; business data APIs not implemented |
+| Frontend HTTP | `curl --fail http://127.0.0.1:3000/` | **PASS**, Next.js serves foundation shell |
+| Browser visual and basic a11y | `python docs/testing/phase2_browser_acceptance.py` | **PASS** at desktop 1440×900/mobile 390×844; no console/page errors, overflow; landmarks, named link, correct colors, loaded Newsreader and IBM Plex Sans |
+| Real PNG screenshots | Playwright `page.screenshot(full_page=True)`, PNG signature/dimensions validated, GitHub screenshot commit `203259b` | **PASS**: desktop `docs/design/screenshots/desktop-1440x900.png`, 1440×988, 68,715 bytes; mobile `docs/design/screenshots/mobile-390x844.png`, 390×915, 44,648 bytes |
+| Stop/restart | `docker compose down`; `docker compose up -d`; retry GET web and API readiness | **PASS**, healthy after restart with existing database volume |
+| Disposable teardown | `docker compose down --volumes --remove-orphans` in CI finally block | **PASS**, no persistent hosted resources left |
+| Frontend production build | GitHub CI `npm install --no-audit --no-fund`, `npm run build`, `npx tsc --noEmit` | **PASS** both on source `265d380eec…`; local install NOT VERIFIED (`ENOTCACHED`) |
+| Backend PostgreSQL CI | GitHub CI `python -m pytest -q`; `python -m alembic -c alembic.ini upgrade head`; Python SQL relation/version/readiness checks | **PASS**, eight tests and real PostgreSQL |
+| Remote history + file integrity | GitHub Git ref, commit ancestry, Git tree, compare; original commit `204196e` preserved | **PASS**, no force push/rebase |
+| Local workspace synchronization | `git remote add origin https://github.com/salma3dnan/invisible-revenue.git`; `git fetch --no-tags origin main` | **BLOCKED** by GitHub DNS. Local dirty checkout preserved; remote remains source-of-truth |
+
+### Security and quality notes
+- Current `.gitignore` excludes `.env`, build directories, `node_modules`, `.next`, Python caches. Remote tracked paths and local secret-pattern scan found no real secret files, private keys or token-looking values. This is pattern-based rather than a complete audit; the Docker runner uses an ignored `.env` copied from an example.
+- **Examples remain:** `.env.example` and the existing CI workflow contain disposable-only demonstration credentials; one earlier CI log included that CI-only demonstration password. They must not be mistaken for production credentials or reused in an external deployment. Actual credentials were not identified in this review.
+- Health-only same-origin proxy is restricted to `http://api:8000` and explicitly exposes only health/readiness routes; no permissive CORS middleware or business API endpoints were added. Authentication and organization-level isolation are not implemented.
+- CI shows non-blocking dependency/deprecation warnings (including Node 20 action runtime migration); packages beyond the two approved font versions are not lockfile-pinned. Security dependency scanning, full WCAG audits, deploy staging, and advanced navigation tests remain outside this acceptance scope.
+- Earlier acceptance-run failures were **test-harness errors** (SQL quoting and unsupported Playwright browser install on Ubuntu 26.04), corrected with a real PostgreSQL query and pinned Ubuntu 24.04; the successful final run is the authoritative acceptance record. No screenshot is synthetic, AI-generated or a prototype mock.
+- **Acceptance conclusion:** Scoped Phase 2 engineering checks **PASS**. Senior architect sign-off is still required before any Phase 3 work. Local Docker/browser test gaps remain local-environment limitations despite hosted acceptance passes.
+
+### Reproduce in a Docker-capable checkout
+Safely review and preserve uncommitted local work before updating `main`; do not use reset, force push, or overwrite local changes. After a clean, fast-forward-updated checkout:
+```sh
+cp .env.example .env
+# Replace *both* example password occurrences in the ignored .env file for this local environment.
+docker compose config -q
+docker compose up --build -d
+docker compose ps
+curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/health/ready
+curl -fsS http://127.0.0.1:3000/
+curl -fsS http://127.0.0.1:3000/api/health
+docker compose exec -T api python -m alembic -c alembic.ini current
+docker compose down
+docker compose up -d
+# Re-check endpoints; docker compose down keeps the local database volume.
+```
+The pinned Ubuntu 24.04 GitHub acceptance workflow is the canonical reproducible automated browser test. An application production preview, full finance flows, authentication and multi-tenant data security are **not** implied by this infrastructure acceptance.
