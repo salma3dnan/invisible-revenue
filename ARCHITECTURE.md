@@ -312,3 +312,23 @@ Historical foundation imports lack sufficient persisted row detail
 to backfill exact lineage. The accepted batch and its financial
 writes are atomic. A rejected file uses a savepoint to roll back
 financial writes before persisting its sanitized failure evidence.
+
+## Managed synthetic tenants
+
+From `backend`, run the migrations against a disposable PostgreSQL
+database and use the following operator commands. The first command
+returns the organization ID for the subsequent commands.
+
+```sh
+python -m alembic upgrade head
+python -m app.phase3_seed create --customers 4 --contracts 8
+python -m app.phase3_seed seed ORGANIZATION_ID
+python -m app.phase3_seed reset ORGANIZATION_ID
+python -m app.phase3_seed seed ORGANIZATION_ID
+```
+
+The demo registry stores the seed and dimensions. Each source file
+commits independently, so retrying the same demo resumes safely after
+an interruption. Reset is transactional and requires a registered
+synthetic tenant. It clears that tenant's data and retains its identity
+and fixture configuration so it can be seeded again.

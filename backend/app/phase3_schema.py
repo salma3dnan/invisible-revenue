@@ -111,3 +111,13 @@ for name, (ref, target, dates, has_amount) in DETAIL_SOURCES.items():
     if name == "payment_arrangements":
         columns.append(sa.CheckConstraint("installment_due_on >= approved_on"))
     sa.Table(name, metadata, *columns)
+
+demo_tenants = sa.Table(
+    "demo_tenants", metadata,
+    sa.Column("organization_id", sa.Integer, sa.ForeignKey("organizations.id"), primary_key=True),
+    sa.Column("seed", sa.Integer, nullable=False),
+    sa.Column("customers", sa.Integer, nullable=False),
+    sa.Column("contracts", sa.Integer, nullable=False),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+    sa.CheckConstraint("customers >= 1 AND contracts >= customers", name="ck_demo_tenants_size"),
+)

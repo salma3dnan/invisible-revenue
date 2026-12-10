@@ -164,3 +164,13 @@ first failing write.
 Remaining Phase 3 work includes operational directory and audit
 lifecycle details, a reproducible demo seeding/reset workflow and a
 final acceptance review.
+
+## Phase 3 managed demo checkpoint
+
+Source normalization checkpoint `a751a3994e609dbc9a23570025b4144851dcc260`
+is published. Migration `c31a0f1d0006` adds the synthetic demo registry.
+The operator CLI creates, seeds and resets explicitly marked demo
+tenants. Both reset and seeding reject ordinary organizations.
+
+Pending acceptance items include directory and audit modeling plus
+final CI results and handover acknowledgement.

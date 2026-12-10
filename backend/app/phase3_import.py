@@ -126,10 +126,12 @@ def _import_file(engine, organization_id, table_name, filename, data, *,
         if conn.dialect.name == "sqlite":
             # Legacy SQLite drivers do not begin a transaction on SELECT.
             conn.exec_driver_sql("BEGIN IMMEDIATE")
+        # Hold the organization lock through the outcome write. Acquire it
+        # before the credential lock to match the demo reset lock order.
+        owner = conn.scalar(select(org.c.id).where(org.c.id == organization_id).with_for_update())
         if authorize is not None:
             authorize(conn)
-        # Hold the organization lock through the outcome write.
-        if conn.scalar(select(org.c.id).where(org.c.id == organization_id).with_for_update()) is None:
+        if owner is None:
             raise ValueError("Unknown organization")
         if conn.scalar(select(batch.c.reference).where(
             batch.c.organization_id == organization_id, batch.c.reference == key

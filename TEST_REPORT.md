@@ -240,3 +240,20 @@ for `387fb51` both completed successfully.
 - SQLite migration, import and source parsing tests passed (10), including
   persistence of multiple parser errors without financial records.
 - Full dataset and hosted checks for the new migration were in progress.
+
+## Full fixture evidence and managed demo checkpoint
+
+On `c31a0f1d0005`, the Python 3.12/PostgreSQL 16 backend suite passed
+21 tests. The full-size run independently reconciled 165 manifest
+entries (15 each for four anomaly families and seven legitimate
+scenarios), 9,000 billing terms, 15 service cancellations, 30 invoice
+discounts and 15 approved payment arrangements. The new discount
+and arrangement source controls were MYR 3,000.00 and MYR 1,500.00,
+respectively. The 400 customers, 750 contracts, 9,000 deliveries and
+8,970 rows each for invoices, lines, payments and allocations matched
+their source counts, as did all monetary controls.
+
+On `c31a0f1d0006`, the targeted SQLite migration test and PostgreSQL
+demo workflow passed (2 tests). The workflow covered creation, initial
+seed, idempotent seed, rejection of a reset against an ordinary
+organization, reset of a managed demo, and reseed.

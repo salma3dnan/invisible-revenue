@@ -319,3 +319,31 @@ def test_tenant_import_credentials_and_history(database):
         ))
     with pytest.raises(PermissionError):
         list_tenant_imports(engine, first, revoked)
+
+
+def test_demo_seed_reset_and_reseed(database):
+    from app.phase3_seed import create_demo, reset_demo, seed_demo
+
+    engine, (ordinary, _) = database
+    demo = create_demo(engine, seed=2026, customers=2, contracts=3)
+    organizations = metadata.tables["organizations"]
+    customers = metadata.tables["customers"]
+    demos = metadata.tables["demo_tenants"]
+    try:
+        with pytest.raises(ValueError, match="not a managed synthetic demo"):
+            reset_demo(engine, ordinary)
+        first = seed_demo(engine, demo)
+        assert first["customers"]["accepted"] == 2
+        assert first["contracts"]["accepted"] == 3
+        assert all(result["duplicate"] for result in seed_demo(engine, demo).values())
+        reset_demo(engine, demo)
+        with engine.connect() as conn:
+            assert conn.scalar(select(func.count()).select_from(customers).where(
+                customers.c.organization_id == demo
+            )) == 0
+        assert seed_demo(engine, demo) == first
+    finally:
+        reset_demo(engine, demo)
+        with engine.begin() as conn:
+            conn.execute(delete(demos).where(demos.c.organization_id == demo))
+            conn.execute(delete(organizations).where(organizations.c.id == demo))
