@@ -56,6 +56,7 @@ with sync_playwright() as playwright:
         assert layout["documentWidth"] <= layout["windowWidth"] + 1, f"{label}: horizontal overflow {layout}"
         assert layout["background"] == "rgb(245, 241, 232)", f"{label}: incorrect background {layout}"
         assert layout["lang"] == "en", f"{label}: missing html language"
+        assert {'Newsreader', 'IBM Plex Sans'}.issubset(set(layout['loadedFontFaces'])), f"{label}: required editorial fonts missing: {layout['loadedFontFaces']}"
         assert layout["palette"] == ["#F5F1E8", "#E3DACB", "#252421", "#702F38", "#515A40"], layout
         assert not javascript_errors, f"{label}: page errors: {javascript_errors}"
         assert not console_errors, f"{label}: browser console errors: {console_errors}"

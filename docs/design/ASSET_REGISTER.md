@@ -12,3 +12,9 @@
 | IR-IMG-006 | https://unsplash.com/photos/0pk4HJqSL-Y | Editorial/report | Unverified |
 
 Before approval record: filename, photographer/creator, original source URL, license and usage restrictions, file modifications, placement and any rights pertaining to depicted people/logos. No image modifications have occurred.
+
+
+## Approved editorial typefaces — Phase 2 acceptance stabilization
+- Newsreader, self-hosted from npm `@fontsource/newsreader@5.2.8`: https://www.npmjs.com/package/@fontsource/newsreader . Regular 400 and italic 400 used for the editorial headline.
+- IBM Plex Sans, self-hosted from npm `@fontsource/ibm-plex-sans@5.2.8`: https://www.npmjs.com/package/@fontsource/ibm-plex-sans . Regular 400 and semibold 600 used for operational body and headings.
+- Font packages are installed as application dependencies; no individual font binaries are added to Git, and no fonts are attached for external redistribution. Upstream font-license terms must remain with the installed packages. Browser acceptance now checks font-face availability and stores genuine desktop/mobile screenshots.
