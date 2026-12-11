@@ -49,7 +49,7 @@ Use the following architecture unless a documented technical limitation requires
 - GitHub Actions.
 - Environment-based configuration.
 
-## Proposed deployment
+## Original deployment proposal
 
 - Vercel for the frontend.
 - Render or another suitable Python hosting provider for the backend.
@@ -523,9 +523,19 @@ organization lock serializes adjustment recording and report
 snapshots. Separate historical cutoffs preserve gross settlement
 evidence while accounting for adjustments actually recorded by that time.
 
-## Phase 10 deployment candidate
+## Phase 10 deployment
 
-The production Compose stack places a Caddy HTTPS gateway ahead of a
+The active configuration runs Caddy, standalone Next.js and FastAPI
+in one Render Free Docker web service. Render terminates HTTPS and
+Caddy listens on the assigned public service port. FastAPI and
+Next.js bind to loopback. Render's health probe reaches FastAPI's
+schema-aware readiness through Caddy. Startup validates the exact
+HTTPS origin, invitation credentials, listener and direct Neon
+connection before Alembic runs. PostgreSQL uses verify-full TLS
+and required channel binding. The [Render and Neon runbook](deploy/CARD_FREE.md)
+covers the active release and its acceptance checks.
+
+The historical production Compose stack places a Caddy HTTPS gateway ahead of a
 standalone Next.js server. The release preserves the browser's
 same-origin proxy and uses a separate access gate for invited demo
 viewers. FastAPI and PostgreSQL remain on private networks. Alembic

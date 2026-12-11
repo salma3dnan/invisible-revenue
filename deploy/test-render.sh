@@ -16,7 +16,7 @@ cleanup() {
 trap cleanup EXIT
 password=$(openssl rand -hex 24)
 gateway_password=$(openssl rand -hex 24)
-host=db.fixture.neon.tech
+host=ep-fixture.us-east-1.aws.neon.tech
 openssl req -new -x509 -nodes -keyout "$scratch/ca.key" -out "$scratch/ca.crt" \
     -subj /CN=Disposable-CI-CA -days 1 2>/dev/null
 openssl req -new -nodes -keyout "$scratch/db.key" -out "$scratch/db.csr" \
@@ -43,10 +43,24 @@ for ((attempt=0; attempt<40; attempt++)); do
     fi
     sleep 1
 done
+url="postgresql+psycopg://postgres:$password@$host/invisible_revenue?sslmode=verify-full&channel_binding=require&sslrootcert=/etc/ssl/certs/ca-certificates.crt"
+render_environment=(
+    -e APP_ORIGIN=https://ir-ci.example.test -e RENDER_EXTERNAL_URL=https://ir-ci.example.test
+    -e IR_GATE_USER=demo -e IR_GATE_HASH="$gateway_hash" -e "DATABASE_URL=$url"
+)
+# With the fixture CA absent, the real image must stop before starting any listener.
+if docker run --rm --network "$network" "${render_environment[@]}" "$api_image" >"$scratch/tls-failure" 2>&1; then
+    echo "Render startup unexpectedly trusted the disposable fixture certificate." >&2
+    exit 1
+fi
+grep -Fx 'Render startup: Database TLS verification failed. Check the Neon endpoint hostname and trusted CA bundle.' "$scratch/tls-failure"
+if grep -Fq -e "$password" -e "$host" -e "$gateway_hash" -e 'Traceback' "$scratch/tls-failure"; then
+    echo "Render startup exposed private connection details." >&2
+    exit 1
+fi
+
 docker run -d --name ir-card-free-web --memory 512m --network "$network" -p 127.0.0.1:18020:10000 \
-    -e APP_ORIGIN=https://ir-ci.example.test -e IR_GATE_USER=demo -e IR_GATE_HASH="$gateway_hash" \
-    -e "DATABASE_URL=postgresql+psycopg://postgres:$password@$host/invisible_revenue?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt" \
-    -v "$scratch/trust.pem:/etc/ssl/certs/ca-certificates.crt:ro" "$api_image" >/dev/null
+    "${render_environment[@]}" -v "$scratch/trust.pem:/etc/ssl/certs/ca-certificates.crt:ro" "$api_image" >/dev/null
 base=http://127.0.0.1:18020
 for ((attempt=0; attempt<75; attempt++)); do
     if curl -fsS "$base/healthz" >/dev/null 2>&1 && curl -fsS "$base/" >/dev/null 2>&1; then

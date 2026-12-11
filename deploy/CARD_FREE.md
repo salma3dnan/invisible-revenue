@@ -35,38 +35,42 @@ plans, absence of a payment method, and current usage before release.
   [Vercel Hobby](https://vercel.com/docs/plans/hobby) ·
   [Vercel function limits](https://vercel.com/docs/functions/limitations)
 
-## Account access required
+## Existing provider resources
 
-1. Register or sign in at [Render](https://dashboard.render.com/) and
-   [Neon](https://console.neon.tech/) using card-free account setup.
-   Keep the plans Free and leave billing details blank. Authorize the
-   repo in Render with access limited to the Invisible Revenue project.
-2. Grant deployment access through an approved provider connection or
-   signed-in handoff. Share only nonsecret service or project
-   identifiers in chat. Enter database and gate credentials in the
-   provider's secure environment settings.
+The owner reports an existing `invisible-revenue` Render Free service
+and persistent Neon Free project. Use these existing resources. Verify
+both account plans and usage in their dashboards before accepting the
+release. Enter secrets only in the provider's environment settings.
 
 ## Release configuration
 
-Import the root `render.yaml` from `phase10-deployment` in Render or
-create the equivalent Free Docker web service. Build from the repo
-root with `deploy/Dockerfile.render` and health path `/healthz`.
-Use a Neon PostgreSQL 16 project if that version is offered and
-select a region close to the Render service. Use the direct endpoint
-with a dedicated project database and owner role. Set:
+The root `render.yaml` records the service configuration. Use
+`phase10-deployment`, Docker, repository root, `./deploy/Dockerfile.render`,
+`/healthz`, and auto-deploy off. Render supplies `PORT` with default
+`10000`. Use the existing Neon database and role with a direct
+(non-pooler) endpoint. Set the following in the Render dashboard.
 
 - `APP_ORIGIN` to the exact assigned HTTPS URL with no trailing slash.
 - `DATABASE_URL` to the direct Neon connection string, with driver
   `postgresql+psycopg://`, provider-escaped credentials, and query
-  parameters `sslmode=verify-full` and
-  `sslrootcert=/etc/ssl/certs/ca-certificates.crt`. Keep other
-  provider-recommended parameters where compatible.
+  parameters `sslmode=verify-full`,
+  `sslrootcert=/etc/ssl/certs/ca-certificates.crt` and
+  `channel_binding=require`, once each. Paste the connection string as
+  one line with no literal quotes or spaces.
 - `IR_GATE_USER` to an invite username. Use
   `caddy hash-password` interactively to generate the bcrypt value
   for `IR_GATE_HASH`. Paste the hash as issued, including dollar
   signs. Share the plaintext gate passphrase only with demo invitees.
 
-Deploy a tested commit manually after the environment is configured.
+In Render, open **invisible-revenue → Manual Deploy → Deploy a
+specific commit** and select the SHA whose **Phase 10 deployment**
+workflow passed. Keep auto-deploy off. If startup fails, open the
+deployment's **Logs** and read the first lines beginning
+`Render startup:`. Correct the named setting before retrying. These
+lines can be shared for diagnosis. Keep environment values, hashes
+and credentials private.
+[Render manual deployments](https://render.com/docs/deploys#deploying-a-specific-commit)
+
 Alembic runs before the proxy opens, including after cold starts.
 Render terminates HTTPS. Caddy exposes the landing and design
 reference publicly, gates the application and proxies through

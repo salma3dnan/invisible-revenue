@@ -936,3 +936,43 @@ session cookie with a 512 MB container memory setting. The existing
 also passed on the same application source, including browser and
 backup restoration checks on the Compose reference stack. These
 runs did not use live Render or Neon accounts.
+
+## Phase 10 Render startup recovery — 2026-12-11
+
+The owner supplied a successful Render Docker build followed by a
+generic configuration failure on `5f777209`. No individual failed
+setting is confirmed. The public HTTPS URL served Render's wake-up
+screen and direct landing/readiness checks timed out.
+
+- `cd backend && python -m pytest -q tests/test_render_start.py`
+  passed 72 validation and error-reporting tests. The complete
+  backend command passed 114 cases with 18 PostgreSQL-specific skips.
+- The Phase 3, detection, identity and workspace PostgreSQL regression
+  command from `.github/workflows/ci.yml` passed 18 cases with 6
+  SQLite cases deselected. A fresh PostgreSQL 16 database migrated
+  to `a81a0f1d0002`.
+- The accepted fixture reproduced 60 findings, 105 legitimate
+  controls, MYR 69,541.35 suspected exposure, MYR 1,125.00 unallocated
+  cash, MYR 1,500.00 outstanding receivables and MYR 0.00 verified
+  recovery. Source SHA-256 was
+  `1ff0ac03bf0180a5306df62469999d34dcd4fa8406153cf615e7ac27ce3f4db8`.
+- Shell syntax and diff checks passed. The Cloud Docker build first
+  hit missing trust for the build proxy. A temporary BuildKit CA
+  mount restored package verification, then the local Docker
+  storage limit stopped the build. The Phase 10 card-free job
+  exercises the committed Dockerfile on a separate runner.
+
+### Current Render and Neon acceptance
+
+| Requirement | State at diagnostic publication |
+| --- | --- |
+| Runtime startup validation and redaction | Locally tested. The actual Render setting remains to be identified from the new logs. |
+| Render Docker build and verified TLS migration | Candidate CI pending. Previous smoke passed on `5ab1286`. |
+| Public HTTPS and application readiness | Render wake-up screen observed. Application readiness pending. |
+| Invitation gate, secure cookie and tenant isolation | Prior disposable stacks passed. PostgreSQL identity and workspace regression passed on this branch. Hosted verification pending. |
+| Persistence, backup and isolated restore | Prior disposable Compose workflow passed. Live Neon evidence pending. |
+| Synthetic financial workflow | Accepted PostgreSQL fixture reproduced. Hosted browser workflow pending. |
+| Free plans and RM 0 | Owner reports Free resources. Actual provider plans, usage and billing pending independent verification. |
+
+Use the latest passing Phase 10 Actions SHA for the manual deployment
+in [the Render and Neon runbook](deploy/CARD_FREE.md).

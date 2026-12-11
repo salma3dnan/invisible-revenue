@@ -50,5 +50,5 @@ Use fictional data in public demonstrations.
 
 ### Deployment
 
-See the [Phase 10 deployment runbook](deploy/README.md) for the HTTPS
-demonstration stack, release workflow, secrets, backup drills and rollback.
+See the [Render and Neon runbook](deploy/CARD_FREE.md) for the active
+Phase 10 deployment, startup diagnostics and backup and restore drills.

@@ -1,32 +1,31 @@
-# Project status — 2026-12-10
+# Project status — 2026-12-11
 
-## Active deployment checkpoint
+## Active recovery checkpoint — Phase 10
 
-The selected candidate is one Render Free web service with Neon Free
-PostgreSQL. Oracle setup was abandoned at the owner’s direction. See
-[the card-free release](deploy/CARD_FREE.md). Provider account access
-and external acceptance are pending. The [Render image smoke job](https://github.com/salma3dnan/invisible-revenue/actions/runs/48637478445/job/149477665827)
-passed on `5ab1286` with TLS-verified disposable PostgreSQL. The
-next step is provider authorization, then a synthetic-only release
-and live acceptance on the assigned HTTPS hostname.
-## Current recovery point — Phase 10
+The active branch is `phase10-deployment`. Render Free and the persistent
+Neon Free project are the selected deployment. Oracle and the SSH
+release workflow are historical. The owner reports that the Free
+service and database already exist and that manual deployment of
+`5f777209a7b3058e2f72200ad253a7ffa5726d8f` built successfully but exited
+at runtime during configuration validation. The old log grouped all
+failed settings together. The exact live setting is still unknown.
 
-**Deployment preparation verified. External deployment awaits access.**
-Use the latest `phase10-deployment` branch. The final tested application
-and Compose revision is `6e7066343fa1924a2e01afec232d685037fd6f66`.
-[GitHub Actions run 48628660345](https://github.com/salma3dnan/invisible-revenue/actions/runs/48628660345)
-passed the backend, frontend and production-stack jobs, including
-Chromium, isolated backup restoration and a restart with retained data.
+The startup diagnostic change identifies failed requirements before
+migrating and distinguishes common database connection and TLS failures
+without logging private values. Use [the Render and Neon runbook](deploy/CARD_FREE.md).
+After the Phase 10 workflow passes, manually deploy the exact tested
+commit to the existing service. Read the first `Render startup:` lines
+in its deployment logs and fix the reported setting in Render. Keep
+auto-deploy disabled. No account recreation or billing upgrade is needed.
 
-No authorized host, public DNS name or deployment secrets are available.
-The next action is to connect the chosen host and DNS, configure the
-restricted SSH release environment, and dispatch **Phase 10 deployment**
-with **deploy** enabled from `phase10-deployment`. Record the public URL,
-public certificate, deployed migration, external browser verification,
-monitoring and recovery evidence after the first release. See the
-[runbook](deploy/README.md) and
-[acceptance matrix](TEST_REPORT.md#phase-10-acceptance-matrix).
-Senior architect acceptance is required before Phase 11.
+Provider dashboards and saved values have yet to be independently
+verified. The assigned public URL showed Render's wake-up screen during
+the recovery check. Live migration readiness, security, synthetic
+finance, persistence, a protected backup and isolated restore, and
+account plan/cost evidence are still required. Phase 11 requires explicit
+acceptance of Phase 10.
+
+The sections below record historical checkpoints.
 
 ## Authorized scope
 Foundation preservation, backup verification, GitHub access diagnosis, and rerun of existing tests/migration only. **No next-phase development authorized.** Architect review pending.

@@ -13,12 +13,14 @@ def production_enabled() -> bool:
     return os.getenv("IR_ENVIRONMENT") == "production"
 
 
-def app_origin() -> str:
-    origin = os.getenv("APP_ORIGIN", "" if production_enabled() else "http://localhost:3000")
+def app_origin(*, production: bool | None = None) -> str:
+    if production is None:
+        production = production_enabled()
+    origin = os.getenv("APP_ORIGIN", "" if production else "http://localhost:3000")
     try:
         parsed = urlsplit(origin)
         hostname = parsed.hostname or ""
-        if production_enabled():
+        if production:
             # A browser serializes the origin without an explicit default HTTPS port.
             labels = hostname.split(".")
             port = parsed.port
