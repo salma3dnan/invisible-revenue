@@ -10,7 +10,12 @@
 	request_body {
 		max_size 16MB
 	}
-	@gated not path / /design-system /favicon.ico /_next/static/*
+	@demoMutation {
+		path /demo /demo/*
+		not method GET HEAD
+	}
+	respond @demoMutation 405
+	@gated not path / /design-system /demo /demo/* /favicon.ico /_next/static/*
 	basic_auth @gated {
 		{$IR_GATE_USER} {$IR_GATE_HASH}
 	}

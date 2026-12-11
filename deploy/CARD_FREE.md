@@ -72,8 +72,11 @@ and credentials private.
 [Render manual deployments](https://render.com/docs/deploys#deploying-a-specific-commit)
 
 Alembic runs before the proxy opens, including after cold starts.
-Render terminates HTTPS. Caddy exposes the landing and design
-reference publicly, gates the application and proxies through
+Render terminates HTTPS. Caddy exposes the landing, design reference
+and read-only public demo. The demo uses a static snapshot generated
+from fictional source files by the existing detection engine. Its
+filters stay in the browser and demo paths reject mutation methods.
+The private workspace and its API remain gated and proxy through
 Next.js to FastAPI on loopback. The accepted app cookie, origin
 validation and tenant controls still apply. `/healthz` returns
 generic database and migration readiness for the platform.

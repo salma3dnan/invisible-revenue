@@ -1046,3 +1046,23 @@ recovery. Source SHA-256 remained
 The Render image and application are identical on the corrected
 revision. The intervening changes adjusted the restart probe and
 recorded evidence.
+
+## Public portfolio demo
+
+The owner reported that Render was live after the restricted Caddy
+fix and that the landing page and invitation gate responded.
+The new `/demo` workspace exposes an overview, filterable findings,
+source evidence dossiers and a report from an immutable snapshot.
+The generator imports only synthetic files into a fresh in-memory
+database. The snapshot check reproduced four findings, MYR 2,449.06
+of suspected exposure, MYR 100.00 of receivables, MYR 75.00 in
+unallocated cash and MYR 0.00 of verified recovery. It is separate
+from the accepted full-size financial regression fixture.
+
+Public navigation does not prefetch the private workspace or sign-in
+page. The browser test opens the demo in separate credential-free
+desktop and mobile contexts and checks for private background API
+requests, authentication challenges, cookies and accessibility
+violations. Gateway tests deny POST, PUT and DELETE to demo routes
+and confirm private API routes still require the invitation gate.
+Public Render verification awaits the manual deployment.

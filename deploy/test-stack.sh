@@ -49,6 +49,7 @@ curl_tls=(curl --silent --show-error --retry 5 --retry-connrefused --noproxy ir.
 [[ $("${curl_tls[@]}" -u "$IR_BROWSER_GATE_USER:$IR_BROWSER_GATE_PASSWORD" -o /dev/null -w '%{http_code}' \
     -H 'Origin: https://other.example' -H 'Content-Type: application/json' \
     --data '{}' "$FOUNDATION_BASE_URL/api/account/register") = 403 ]]
+python docs/testing/public_demo_browser.py
 python docs/testing/phase7_browser_acceptance.py
 
 before=$("${compose[@]}" exec -T db psql -XAt -v ON_ERROR_STOP=1 -U postgres \

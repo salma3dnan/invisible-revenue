@@ -84,6 +84,13 @@ for ((attempt=0; attempt<75; attempt++)); do
 done
 curl -fsS "$base/healthz"
 curl -fsS "$base/" >/dev/null
+curl -fsS "$base/demo" | grep -F 'Read-only synthetic data' >/dev/null
+for method in POST PUT DELETE; do
+    test "$(curl -s -X "$method" -o /dev/null -w '%{http_code}' "$base/demo/findings")" = 405
+done
+for path in /api/account/register /api/financial/1/imports /api/financial/1/overview; do
+    test "$(curl -s -o /dev/null -w '%{http_code}' "$base$path")" = 401
+done
 test "$(curl -s -o /dev/null -w '%{http_code}' "$base/login")" = 401
 auth=(-u "demo:$gateway_password")
 curl -fsS "${auth[@]}" "$base/api/ready"

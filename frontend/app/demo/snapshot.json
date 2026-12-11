@@ -1,0 +1,269 @@
+{
+  "cases": [
+    {
+      "actual_amount": "0.00",
+      "classification": "suspected_revenue_exposure",
+      "discrepancy": "2249.06",
+      "documents": [
+        {
+          "fields": {
+            "amount": "2249.06",
+            "contract_ref": "K0000",
+            "currency": "MYR",
+            "recorded_on": "2025-03-15",
+            "reference": "K0000-03",
+            "status": "milestone_due"
+          },
+          "file": "billing_schedules.csv",
+          "row": 4,
+          "sha256": "b01efb979ca47da8453009006456b0ac5aa57c39531d2aedd2886e78ef9dd6e6",
+          "table": "billing_schedules"
+        },
+        {
+          "fields": {
+            "due_on": "2025-03-15",
+            "grace_until": "2025-03-22",
+            "recorded_on": "2025-03-15",
+            "reference": "K0000-03",
+            "schedule_ref": "K0000-03",
+            "status": "agreed"
+          },
+          "file": "billing_terms.csv",
+          "row": 4,
+          "sha256": "1a3345c6bc32b49fe3d93757068ba9d226eac7ef85d3340d466cd44e439f1de4",
+          "table": "billing_terms"
+        },
+        {
+          "fields": {
+            "amount": "2249.06",
+            "currency": "MYR",
+            "recorded_on": "2025-03-15",
+            "reference": "K0000-03",
+            "schedule_ref": "K0000-03",
+            "status": "completed"
+          },
+          "file": "service_deliveries.csv",
+          "row": 4,
+          "sha256": "e1ff183eea9dac5708fb6938eff42135aed3a7760b40730c548bf2e1c5b5ddcb",
+          "table": "service_deliveries"
+        }
+      ],
+      "expected_amount": "2249.06",
+      "explanation": "Completed billable delivery value remains uninvoiced after the grace period.",
+      "id": "4e95bf55d61d",
+      "module": "A",
+      "priority": "high",
+      "recommended_action": "Verify delivery and billing documents before issuing a corrective invoice.",
+      "rule_code": "A.UNBILLED",
+      "subject_reference": "K0000-03"
+    },
+    {
+      "actual_amount": "2149.06",
+      "classification": "suspected_revenue_exposure",
+      "discrepancy": "100.00",
+      "documents": [
+        {
+          "fields": {
+            "amount": "2249.06",
+            "contract_ref": "K0000",
+            "currency": "MYR",
+            "recorded_on": "2025-04-15",
+            "reference": "K0000-04",
+            "status": "milestone_due"
+          },
+          "file": "billing_schedules.csv",
+          "row": 5,
+          "sha256": "b01efb979ca47da8453009006456b0ac5aa57c39531d2aedd2886e78ef9dd6e6",
+          "table": "billing_schedules"
+        },
+        {
+          "fields": {
+            "due_on": "2025-04-15",
+            "grace_until": "2025-04-22",
+            "recorded_on": "2025-04-15",
+            "reference": "K0000-04",
+            "schedule_ref": "K0000-04",
+            "status": "agreed"
+          },
+          "file": "billing_terms.csv",
+          "row": 5,
+          "sha256": "1a3345c6bc32b49fe3d93757068ba9d226eac7ef85d3340d466cd44e439f1de4",
+          "table": "billing_terms"
+        },
+        {
+          "fields": {
+            "amount": "2149.06",
+            "currency": "MYR",
+            "invoice_ref": "K0000-04",
+            "recorded_on": "2025-04-15",
+            "reference": "K0000-04",
+            "schedule_ref": "K0000-04",
+            "status": "issued"
+          },
+          "file": "invoice_lines.csv",
+          "row": 3,
+          "sha256": "bd15415444a5b9f67f16a0b80358df9c672ee00f4c973adb936781bfe5efaefb",
+          "table": "invoice_lines"
+        },
+        {
+          "fields": {
+            "amount": "2149.06",
+            "contract_ref": "K0000",
+            "currency": "MYR",
+            "recorded_on": "2025-04-15",
+            "reference": "K0000-04",
+            "status": "issued"
+          },
+          "file": "invoices.csv",
+          "row": 3,
+          "sha256": "5ea330067c9d47c7b7a404df24db5ce5a1cede349e81dcfb9d2a90391974639e",
+          "table": "invoices"
+        },
+        {
+          "fields": {
+            "amount": "2249.06",
+            "currency": "MYR",
+            "recorded_on": "2025-04-15",
+            "reference": "K0000-04",
+            "schedule_ref": "K0000-04",
+            "status": "completed"
+          },
+          "file": "service_deliveries.csv",
+          "row": 5,
+          "sha256": "e1ff183eea9dac5708fb6938eff42135aed3a7760b40730c548bf2e1c5b5ddcb",
+          "table": "service_deliveries"
+        }
+      ],
+      "expected_amount": "2249.06",
+      "explanation": "Contractual billing exceeds valid invoicing after adjusting for credits and assigning applied discounts to rule C.",
+      "id": "ae0a107452ff",
+      "module": "B",
+      "priority": "medium",
+      "recommended_action": "Verify the milestone, amendments and invoice lines before correcting billing.",
+      "rule_code": "B.UNDERBILLED",
+      "subject_reference": "K0000-04"
+    },
+    {
+      "actual_amount": "100.00",
+      "classification": "suspected_revenue_exposure",
+      "discrepancy": "100.00",
+      "documents": [
+        {
+          "fields": {
+            "amount": "100",
+            "currency": "MYR",
+            "invoice_ref": "K0000-05",
+            "recorded_on": "2025-05-15",
+            "reference": "K0000-05",
+            "status": "applied"
+          },
+          "file": "invoice_discounts.csv",
+          "row": 2,
+          "sha256": "0f53646601fa59101e233fcfb2f38bad87a7074680d24e5f6a4040c430287a62",
+          "table": "invoice_discounts"
+        },
+        {
+          "fields": {
+            "amount": "2149.06",
+            "currency": "MYR",
+            "invoice_ref": "K0000-05",
+            "recorded_on": "2025-05-15",
+            "reference": "K0000-05",
+            "schedule_ref": "K0000-05",
+            "status": "issued"
+          },
+          "file": "invoice_lines.csv",
+          "row": 4,
+          "sha256": "bd15415444a5b9f67f16a0b80358df9c672ee00f4c973adb936781bfe5efaefb",
+          "table": "invoice_lines"
+        },
+        {
+          "fields": {
+            "amount": "2149.06",
+            "contract_ref": "K0000",
+            "currency": "MYR",
+            "recorded_on": "2025-05-15",
+            "reference": "K0000-05",
+            "status": "issued"
+          },
+          "file": "invoices.csv",
+          "row": 4,
+          "sha256": "5ea330067c9d47c7b7a404df24db5ce5a1cede349e81dcfb9d2a90391974639e",
+          "table": "invoices"
+        }
+      ],
+      "expected_amount": "0.00",
+      "explanation": "Applied discounts exceed the policy allowance and unused approved exception amount.",
+      "id": "40c26578698e",
+      "module": "C",
+      "priority": "medium",
+      "recommended_action": "Review the applied discount and obtain the authorization evidence.",
+      "rule_code": "C.UNAUTHORIZED_DISCOUNT",
+      "subject_reference": "K0000-05"
+    },
+    {
+      "actual_amount": "2249.06",
+      "classification": "unallocated_cash",
+      "discrepancy": "75.00",
+      "documents": [
+        {
+          "fields": {
+            "amount": "2249.06",
+            "currency": "MYR",
+            "invoice_ref": "K0000-08",
+            "payment_ref": "K0000-08",
+            "recorded_on": "2025-08-15",
+            "reference": "K0000-08",
+            "status": "allocated"
+          },
+          "file": "payment_allocations.csv",
+          "row": 8,
+          "sha256": "e0456d7d8bbf0b67cfb43171688b97d6b82df8c2d7efddf094ae4b8cc491f979",
+          "table": "payment_allocations"
+        },
+        {
+          "fields": {
+            "amount": "2324.06",
+            "currency": "MYR",
+            "customer_ref": "C0000",
+            "recorded_on": "2025-08-15",
+            "reference": "K0000-08",
+            "status": "received"
+          },
+          "file": "payments.csv",
+          "row": 8,
+          "sha256": "015adc6b73892bd14ff76a41f4ce527b785f9c494bc667912527d4d7da96bcd2",
+          "table": "payments"
+        }
+      ],
+      "expected_amount": "2324.06",
+      "explanation": "Received cash net of recognized refunds exceeds recorded applications.",
+      "id": "28317e5642b1",
+      "module": "D",
+      "priority": "medium",
+      "recommended_action": "Identify the invoice or refund to which the receipt should be applied.",
+      "rule_code": "D.UNALLOCATED",
+      "subject_reference": "K0000-08"
+    }
+  ],
+  "reporting_date": "2025-12-31",
+  "rule_version": "1.0.2",
+  "source_sha256": "62d04f5ab44f70f80017ff8434726209458d873050acff6f4671be7861deb659",
+  "summary": {
+    "arranged_receivables": "100.00",
+    "finding_count": 4,
+    "findings_by_module": {
+      "A": 1,
+      "B": 1,
+      "C": 1,
+      "D": 1
+    },
+    "outstanding_receivables": "100.00",
+    "suspected_revenue_exposure": "2449.06",
+    "variances_by_classification": {
+      "suspected_revenue_exposure": "2449.06",
+      "unallocated_cash": "75.00"
+    },
+    "verified_recovered_revenue": "0.00"
+  }
+}

@@ -1,6 +1,21 @@
 # Project status — 2026-12-11
 
-## Active recovery checkpoint — Phase 10
+## Current checkpoint — public portfolio demo
+
+The owner reports the existing Render deployment is live, with the
+landing page and invitation gate responding. Phase 10 now includes
+a password-free public demo at `/demo`. The demo uses a generated
+synthetic snapshot and browser-local filters with no writable session.
+The workspace, account APIs and financial APIs remain behind the
+existing private access controls. Public demo mutations are denied
+at the gateway. The active deployment remains Render Free and Neon Free.
+
+See the public demo verification in TEST_REPORT.md. Deploy the tested
+revision manually to the existing Render service and repeat the
+anonymous browser checks on the live hostname. Phase 11 awaits
+explicit acceptance of Phase 10.
+
+## Earlier recovery checkpoint — Phase 10
 
 The active branch is `phase10-deployment`. The owner reports that
 correcting the Render database connection resolved startup validation on

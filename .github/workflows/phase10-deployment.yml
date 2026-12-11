@@ -26,6 +26,10 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
           npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+      - name: Verify public snapshot provenance
+        run: |
+          python -m pip install -r backend/requirements.txt
+          python docs/testing/generate_portfolio_demo.py --check
       - run: bash deploy/test-stack.sh
       - uses: actions/upload-artifact@v4
         if: always()
