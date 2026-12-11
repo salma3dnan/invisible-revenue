@@ -1009,3 +1009,10 @@ The restricted container regression checks the final file xattrs,
 UID, capability bounding set, new-privileges flag and actual Caddy
 execution, then exercises TLS startup, migration and the web stack.
 Render redeployment and public acceptance are still pending.
+
+The first [restricted image job](https://github.com/salma3dnan/invisible-revenue/actions/runs/48749137169/job/149860200461)
+ran Caddy successfully with all capabilities dropped, verified TLS
+readiness and reached HTTP 201 registration. The immediate post-restart
+health probe received a TCP reset while the listener was coming back.
+The bounded restart probe now retries transient connection errors,
+including that reset, before testing the persisted login.

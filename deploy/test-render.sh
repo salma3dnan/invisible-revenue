@@ -98,7 +98,7 @@ for attribute in 'HttpOnly' 'SameSite=strict' 'Secure' 'Path=/'; do
     printf '%s\n' "$cookie" | grep -qiE ";[[:space:]]*$attribute([;[:space:]]|$)"
 done
 docker restart ir-card-free-web >/dev/null
-curl -fsS --retry 20 --retry-connrefused --retry-delay 1 "$base/healthz"
+curl -fsS --max-time 4 --retry 20 --retry-all-errors --retry-delay 1 "$base/healthz"
 curl -fsS "${auth[@]}" -o /dev/null \
     -H 'Origin: https://ir-ci.example.test' -H 'Content-Type: application/json' \
     -d '{"email":"card-free@example.invalid","password":"disposable accepted password"}' "$base/api/account/login"
