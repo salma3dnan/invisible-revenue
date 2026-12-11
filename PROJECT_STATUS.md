@@ -19,8 +19,11 @@ same binary ran under those restrictions. The Render Dockerfile now
 packages that copy. The restricted CI check covers binary execution,
 readiness, the gated proxy and persisted login after restart.
 
-The next action is to deploy the tested fix SHA manually to the existing
-Render service. Keep the live environment and Neon database intact.
+The next action is to deploy
+`e96712065ba80a66c85782cfcf9da4212b459b4e` with **Manual Deploy → Deploy
+a specific commit** in the existing Render service. The [restricted
+Render job](https://github.com/salma3dnan/invisible-revenue/actions/runs/48749598616/job/149861747531)
+passed on that exact SHA. Keep the live environment and Neon database intact.
 Public readiness, hosted browser and tenant checks, off-host backup and
 restore, and plan and cost evidence remain open. Phase 11 awaits
 explicit acceptance of Phase 10.

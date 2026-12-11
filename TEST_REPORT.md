@@ -1016,3 +1016,33 @@ readiness and reached HTTP 201 registration. The immediate post-restart
 health probe received a TCP reset while the listener was coming back.
 The bounded restart probe now retries transient connection errors,
 including that reset, before testing the persisted login.
+
+The [corrected restricted job](https://github.com/salma3dnan/invisible-revenue/actions/runs/48749598616/job/149861747531)
+passed on `e96712065ba80a66c85782cfcf9da4212b459b4e`. It verified the
+final binary had no capability xattr, then ran the full Render image
+as UID 65534 under a 512 MB limit with a zero capability bounding set
+and no new privileges. Health and gated readiness returned 200, the
+TLS, secure cookie and origin checks passed, and the same test account
+could sign in after restart. The disposable database survived the
+restart. Locally, dropping only `NET_BIND_SERVICE` reproduced stock
+Caddy's 126, while applying only no-new-privileges did not. The fixed
+cross-stage layer was independently inspected as 0755 with no
+capability xattr. The Cloud Docker disk limit prevented starting the
+extra cross-stage fixture locally. The hosted job verified execution
+of the actual final Render image.
+
+Render now needs a manual deployment of
+`e96712065ba80a66c85782cfcf9da4212b459b4e`. The deployed Render runtime
+and public-domain workflow are pending that action.
+
+The [regression run on the same application and image sources](https://github.com/salma3dnan/invisible-revenue/actions/runs/48749137169)
+passed the backend, frontend and production-stack jobs. Backend CI
+reported 114 regular tests and 18 dedicated PostgreSQL tests passed.
+The accepted fixture still produced 60 findings, 105 legitimate
+controls, MYR 69,541.35 suspected exposure, MYR 1,125.00 unallocated
+cash, MYR 1,500.00 outstanding receivables and MYR 0.00 verified
+recovery. Source SHA-256 remained
+`1ff0ac03bf0180a5306df62469999d34dcd4fa8406153cf615e7ac27ce3f4db8`.
+The Render image and application are identical on the corrected
+revision. The intervening changes adjusted the restart probe and
+recorded evidence.
