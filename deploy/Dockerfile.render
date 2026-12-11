@@ -7,6 +7,8 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM caddy:2.10-alpine AS caddy
+# A plain copy to a fresh inode drops the upstream privileged-port capability.
+RUN cp /usr/bin/caddy /tmp/caddy-render && chmod 0755 /tmp/caddy-render
 
 FROM python:3.12-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 NODE_ENV=production \
@@ -18,7 +20,7 @@ COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 COPY --from=frontend /usr/local/bin/node /usr/local/bin/node
-COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
+COPY --from=caddy /tmp/caddy-render /usr/bin/caddy
 COPY --from=frontend --chown=65534:65534 /frontend/.next/standalone /app/frontend
 COPY --from=frontend --chown=65534:65534 /frontend/.next/static /app/frontend/.next/static
 COPY deploy/Caddyfile.render deploy/render-start.sh /app/

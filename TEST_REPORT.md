@@ -985,3 +985,27 @@ screen and direct landing/readiness checks timed out.
 
 Deploy `7949d9f6b63120df443556efa74ff58994280b9f` manually using
 [the Render and Neon runbook](deploy/CARD_FREE.md).
+
+## Live Neon migration and Caddy execution recovery
+
+The owner reported that commit `7949d9f6b63120df443556efa74ff58994280b9f`
+built and validated on Render after the database URL correction. Live
+Neon connected and Alembic applied revisions through `a81a0f1d0002`.
+The next restart required no migrations. Next.js started on
+`127.0.0.1:3000`. The startup shell failed to execute Caddy with
+`Operation not permitted` (126), including on the next restart.
+The live logs were supplied by the owner.
+
+Local Docker export showed mode 0755 and an effective and permitted
+`CAP_NET_BIND_SERVICE` on the stock `caddy:2.10-alpine` executable.
+A minimal cross-stage copy retained the same capability xattr. The
+original executable ran under default Docker capabilities. As UID
+65534 with `--cap-drop ALL --security-opt no-new-privileges:true` it
+failed in the startup shell with 126. A plain copy into a new file ran
+as that same UID under the same flags. The Render image now uses such
+a copy and keeps the existing non-root user and high listener port.
+
+The restricted container regression checks the final file xattrs,
+UID, capability bounding set, new-privileges flag and actual Caddy
+execution, then exercises TLS startup, migration and the web stack.
+Render redeployment and public acceptance are still pending.

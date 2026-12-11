@@ -28,7 +28,21 @@ cat /etc/ssl/certs/ca-certificates.crt "$scratch/ca.crt" > "$scratch/trust.pem"
 chmod 644 "$scratch/db.crt" "$scratch/trust.pem"
 
 docker build -f deploy/Dockerfile.render -t "$api_image" .
-gateway_hash=$(docker run --rm --entrypoint caddy "$api_image" hash-password --plaintext "$gateway_password")
+runtime_security=(--cap-drop ALL --security-opt no-new-privileges:true)
+docker run --rm "${runtime_security[@]}" --entrypoint python "$api_image" -c '
+import os
+import subprocess
+
+assert os.geteuid() == 65534
+assert "security.capability" not in os.listxattr("/usr/bin/caddy")
+with open("/proc/self/status") as status:
+    fields = dict((key, value.strip()) for key, value in (line.split(":", 1) for line in status))
+assert int(fields["CapBnd"], 16) == 0
+assert fields["NoNewPrivs"] == "1"
+subprocess.run(["/usr/bin/caddy", "version"], check=True)
+'
+gateway_hash=$(docker run --rm "${runtime_security[@]}" --entrypoint caddy "$api_image" \
+    hash-password --plaintext "$gateway_password")
 docker network create "$network" >/dev/null
 docker run -d --name ir-card-free-db --network "$network" --network-alias "$host" \
     -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=invisible_revenue \
@@ -49,7 +63,7 @@ render_environment=(
     -e IR_GATE_USER=demo -e IR_GATE_HASH="$gateway_hash" -e "DATABASE_URL=$url"
 )
 # With the fixture CA absent, the real image must stop before starting any listener.
-if docker run --rm --network "$network" "${render_environment[@]}" "$api_image" >"$scratch/tls-failure" 2>&1; then
+if docker run --rm "${runtime_security[@]}" --network "$network" "${render_environment[@]}" "$api_image" >"$scratch/tls-failure" 2>&1; then
     echo "Render startup unexpectedly trusted the disposable fixture certificate." >&2
     exit 1
 fi
@@ -59,7 +73,7 @@ if grep -Fq -e "$password" -e "$host" -e "$gateway_hash" -e 'Traceback' "$scratc
     exit 1
 fi
 
-docker run -d --name ir-card-free-web --memory 512m --network "$network" -p 127.0.0.1:18020:10000 \
+docker run -d --name ir-card-free-web "${runtime_security[@]}" --memory 512m --network "$network" -p 127.0.0.1:18020:10000 \
     "${render_environment[@]}" -v "$scratch/trust.pem:/etc/ssl/certs/ca-certificates.crt:ro" "$api_image" >/dev/null
 base=http://127.0.0.1:18020
 for ((attempt=0; attempt<75; attempt++)); do
@@ -83,4 +97,9 @@ cookie=$(grep -iE '^set-cookie: __Host-ir_session=' "$scratch/headers")
 for attribute in 'HttpOnly' 'SameSite=strict' 'Secure' 'Path=/'; do
     printf '%s\n' "$cookie" | grep -qiE ";[[:space:]]*$attribute([;[:space:]]|$)"
 done
-echo "Render image, verified PostgreSQL TLS, migration, proxy, origin and cookie checks passed."
+docker restart ir-card-free-web >/dev/null
+curl -fsS --retry 20 --retry-connrefused --retry-delay 1 "$base/healthz"
+curl -fsS "${auth[@]}" -o /dev/null \
+    -H 'Origin: https://ir-ci.example.test' -H 'Content-Type: application/json' \
+    -d '{"email":"card-free@example.invalid","password":"disposable accepted password"}' "$base/api/account/login"
+echo "Restricted non-root Render runtime, verified PostgreSQL TLS, migration, proxy, origin, cookie and restart checks passed."

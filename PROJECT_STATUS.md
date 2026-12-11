@@ -2,32 +2,28 @@
 
 ## Active recovery checkpoint — Phase 10
 
-The active branch is `phase10-deployment`. Render Free and the persistent
-Neon Free project are the selected deployment. Oracle and the SSH
-release workflow are historical. The owner reports that the Free
-service and database already exist and that manual deployment of
-`5f777209a7b3058e2f72200ad253a7ffa5726d8f` built successfully but exited
-at runtime during configuration validation. The old log grouped all
-failed settings together. The exact live setting is still unknown.
+The active branch is `phase10-deployment`. The owner reports that
+correcting the Render database connection resolved startup validation on
+`7949d9f6b63120df443556efa74ff58994280b9f`. The live service connected to
+Neon and upgraded to `a81a0f1d0002`. A subsequent restart required no
+further migrations. Next.js started on loopback. Caddy then failed with
+`Operation not permitted` and the startup shell returned 126, including
+on restart.
 
-The startup diagnostic change identifies failed requirements before
-migrating and distinguishes common database connection and TLS failures
-without logging private values. Use [the Render and Neon runbook](deploy/CARD_FREE.md).
-All four jobs passed in [Phase 10 deployment run 48734157219](https://github.com/salma3dnan/invisible-revenue/actions/runs/48734157219).
-In the existing Render service, choose **Manual Deploy → Deploy a
-specific commit** and deploy tested application SHA
-`7949d9f6b63120df443556efa74ff58994280b9f`. Keep auto-deploy off.
-Read the first `Render startup:` lines in the deployment logs and fix
-the reported setting in Render. This workspace has no authorized
-Render or Neon credentials. The owner was asked to deploy this SHA and
-report the resulting status and sanitized startup lines.
+The stock Caddy binary is mode 0755 and carries
+`cap_net_bind_service=ep`. A local Docker build confirmed that a direct
+cross-stage copy preserves the capability. The stock binary reproduced
+exit 126 as UID 65534 with all capabilities dropped and no new
+privileges. A byte copy to a fresh file removed the capability and the
+same binary ran under those restrictions. The Render Dockerfile now
+packages that copy. The restricted CI check covers binary execution,
+readiness, the gated proxy and persisted login after restart.
 
-Provider dashboards and saved values have yet to be independently
-verified. The assigned public URL showed Render's wake-up screen during
-the recovery check. Live migration readiness, security, synthetic
-finance, persistence, a protected backup and isolated restore, and
-account plan/cost evidence are still required. Phase 11 requires explicit
-acceptance of Phase 10.
+The next action is to deploy the tested fix SHA manually to the existing
+Render service. Keep the live environment and Neon database intact.
+Public readiness, hosted browser and tenant checks, off-host backup and
+restore, and plan and cost evidence remain open. Phase 11 awaits
+explicit acceptance of Phase 10.
 
 The sections below record historical checkpoints.
 
