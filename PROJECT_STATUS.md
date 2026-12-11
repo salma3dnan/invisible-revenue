@@ -13,10 +13,14 @@ failed settings together. The exact live setting is still unknown.
 The startup diagnostic change identifies failed requirements before
 migrating and distinguishes common database connection and TLS failures
 without logging private values. Use [the Render and Neon runbook](deploy/CARD_FREE.md).
-After the Phase 10 workflow passes, manually deploy the exact tested
-commit to the existing service. Read the first `Render startup:` lines
-in its deployment logs and fix the reported setting in Render. Keep
-auto-deploy disabled. No account recreation or billing upgrade is needed.
+All four jobs passed in [Phase 10 deployment run 48734157219](https://github.com/salma3dnan/invisible-revenue/actions/runs/48734157219).
+In the existing Render service, choose **Manual Deploy → Deploy a
+specific commit** and deploy tested application SHA
+`7949d9f6b63120df443556efa74ff58994280b9f`. Keep auto-deploy off.
+Read the first `Render startup:` lines in the deployment logs and fix
+the reported setting in Render. This workspace has no authorized
+Render or Neon credentials. The owner was asked to deploy this SHA and
+report the resulting status and sanitized startup lines.
 
 Provider dashboards and saved values have yet to be independently
 verified. The assigned public URL showed Render's wake-up screen during

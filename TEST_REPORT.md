@@ -959,20 +959,29 @@ screen and direct landing/readiness checks timed out.
 - Shell syntax and diff checks passed. The Cloud Docker build first
   hit missing trust for the build proxy. A temporary BuildKit CA
   mount restored package verification, then the local Docker
-  storage limit stopped the build. The Phase 10 card-free job
-  exercises the committed Dockerfile on a separate runner.
+  storage limit stopped the build. The exact committed Dockerfile
+  subsequently passed on the GitHub Actions runner.
+- [Phase 10 deploy CI run 48734157219](https://github.com/salma3dnan/invisible-revenue/actions/runs/48734157219)
+  passed the card-free stack, production stack, backend and frontend
+  on `7949d9f6b63120df443556efa74ff58994280b9f`. The card-free
+  job logged a sanitized rejection of the untrusted fixture
+  certificate, then passed schema readiness, proxy, gate and cookie
+  checks using verify-full TLS and channel binding under 512 MB.
+  The production stack completed the Chromium workflow, 25 axe
+  checks with zero violations, a PostgreSQL backup and isolated
+  restore, and a restart with matching revision and row counts.
 
 ### Current Render and Neon acceptance
 
 | Requirement | State at diagnostic publication |
 | --- | --- |
 | Runtime startup validation and redaction | Locally tested. The actual Render setting remains to be identified from the new logs. |
-| Render Docker build and verified TLS migration | Candidate CI pending. Previous smoke passed on `5ab1286`. |
+| Render Docker build and verified TLS migration | Card-free CI passed with PostgreSQL 16 and the accepted migration. Live Neon migration pending. |
 | Public HTTPS and application readiness | Render wake-up screen observed. Application readiness pending. |
-| Invitation gate, secure cookie and tenant isolation | Prior disposable stacks passed. PostgreSQL identity and workspace regression passed on this branch. Hosted verification pending. |
-| Persistence, backup and isolated restore | Prior disposable Compose workflow passed. Live Neon evidence pending. |
+| Invitation gate, secure cookie and tenant isolation | Card-free CI and PostgreSQL identity and workspace regression passed. Hosted verification pending. |
+| Persistence, backup and isolated restore | Disposable Compose CI passed on the candidate. Live Neon evidence pending. |
 | Synthetic financial workflow | Accepted PostgreSQL fixture reproduced. Hosted browser workflow pending. |
 | Free plans and RM 0 | Owner reports Free resources. Actual provider plans, usage and billing pending independent verification. |
 
-Use the latest passing Phase 10 Actions SHA for the manual deployment
-in [the Render and Neon runbook](deploy/CARD_FREE.md).
+Deploy `7949d9f6b63120df443556efa74ff58994280b9f` manually using
+[the Render and Neon runbook](deploy/CARD_FREE.md).
