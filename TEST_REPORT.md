@@ -1066,3 +1066,24 @@ requests, authentication challenges, cookies and accessibility
 violations. Gateway tests deny POST, PUT and DELETE to demo routes
 and confirm private API routes still require the invitation gate.
 Public Render verification awaits the manual deployment.
+
+[Phase 10 CI run 48787240973](https://github.com/salma3dnan/invisible-revenue/actions/runs/48787240973)
+passed all four jobs on `c414631bfa847e3f68f757f596930e0594ecc300`.
+The Render-format container verified demo access, mutation denial,
+private gating, secure cookies and persistence after restart.
+The HTTPS Compose browser suite passed anonymous overview, findings
+filter, dossier and report checks with no authentication challenges,
+private background requests, cookies, JavaScript errors, page overflow
+or axe violations on the captured views. The [browser artifact](https://github.com/salma3dnan/invisible-revenue/actions/runs/48787240973/artifacts/16524196828)
+contains six demo captures. The desktop overview and mobile dossier
+were visually reviewed. The private browser suite passed 25 axe
+checks with zero violations. Isolated PostgreSQL restoration passed.
+
+The backend passed 114 regular and 18 dedicated PostgreSQL tests.
+The full accepted financial fixture retained 60 findings, 105 legitimate
+controls, MYR 69,541.35 suspected exposure, MYR 1,125.00 unallocated
+cash, MYR 1,500.00 outstanding receivables, MYR 0.00 verified recovery
+and source SHA-256
+`1ff0ac03bf0180a5306df62469999d34dcd4fa8406153cf615e7ac27ce3f4db8`.
+The database migration head, tenant authorization and live environment
+settings remain at the accepted baseline.

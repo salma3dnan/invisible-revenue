@@ -10,10 +10,12 @@ The workspace, account APIs and financial APIs remain behind the
 existing private access controls. Public demo mutations are denied
 at the gateway. The active deployment remains Render Free and Neon Free.
 
-See the public demo verification in TEST_REPORT.md. Deploy the tested
-revision manually to the existing Render service and repeat the
-anonymous browser checks on the live hostname. Phase 11 awaits
-explicit acceptance of Phase 10.
+All four [Phase 10 CI jobs](https://github.com/salma3dnan/invisible-revenue/actions/runs/48787240973)
+passed on `c414631bfa847e3f68f757f596930e0594ecc300`. Deploy that SHA
+using **Manual Deploy → Deploy a specific commit** in the existing
+Render service. Repeat the anonymous browser checks on the live
+hostname and confirm the private gate. Phase 11 awaits explicit
+acceptance of Phase 10.
 
 ## Earlier recovery checkpoint — Phase 10
 
